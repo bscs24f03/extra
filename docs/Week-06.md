@@ -47,3 +47,15 @@ Android touch events exercised one held pointer per side on the physical phone. 
 | Right peek | Turned right while leaning right | Looked down without losing lean | Stood upright and retained the new view |
 
 All 31 desktop checks passed, including four peek-drag and release assertions. This follow-up covers same-finger camera control. The four-contact device test above was on 0.4.1-dev. The full lap and refinement work remain open.
+
+## Foundry · 0.5.0-dev · desktop and APK only
+
+[Map overview](Foundry.png) · [Controls and routes](../README.md#foundry-routes)
+
+The new yard uses instanced boxes and drums with separate collision volumes. Both ramps reach the elevated decks. A complete crossing test confirmed that a standing player can walk between them without jumping. Walk or run against a low crate to mantle. The controller checks the 0.92 m limit, headroom and forward clearance before climbing.
+
+All 45 headless checks passed. The graphical suite passed 44 checks before the final bridge opening adjustment. The final layout was rendered again and the crossing test was added to the headless suite. The separate client/server smoke test also passed.
+
+Holding peek limits sprinting to walking speed. From prone all three controls request standing. Jump from crouch requests standing without a jump. The crouch center uses the reported screen DPI for a one-inch top and right inset, constrained on small screens.
+
+Signed debug APK version code 5 passed signature, INTERNET permission, package and ABI checks. SHA-256: `496be88fb70aebc4d95b27b1dbf89040dc39029721b375f2f75271f8d0fc004f`. This build was not installed on a phone. Physical spacing, frame rate and a full phone lap remain unverified.
