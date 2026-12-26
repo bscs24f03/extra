@@ -1,6 +1,22 @@
 # Mini Battle
 
-**Week 3 · Android debug build** — A 3D collision test scene and a dedicated ENet server. The orange cube falls onto a 16 × 12 metre floor. Each process simulates the test independently. The connection indicator verifies transport only. Player synchronization comes later.
+**Solo practice · 0.4.0-dev** opens directly in the Depot yard. No login, second player or network connection is needed. The movement prototype has no pistol yet.
+
+## Play offline
+
+From the project root run `~/.local/bin/godot-4.5.1 --path game` or open Mini Battle on Android after installing the new APK.
+
+| Action | Android | Desktop |
+| --- | --- | --- |
+| Walk / run | Drag the left stick partway / to its edge | WASD / hold Shift |
+| Turn and look | Swipe the open right side | Drag with left mouse button |
+| Jump | Tap Jump while standing | Space |
+| Crouch / prone / stand | Tap the named control | C / Z / X |
+| Peek | Hold Peek L or Peek R | Hold Q or E |
+
+Run down the middle lane, jump the yellow rail and crawl under the yellow beam. Stand up on the other side. Use the containers to practice peeking.
+
+Run `~/.local/bin/godot-4.5.1 --headless --path game --script practice-test.gd` for the movement checks. The network test below is a separate diagnostic.
 
 ## Setup on Linux Mint 22.3 x86-64
 
@@ -27,7 +43,7 @@ sh game/test.sh
 
 Expect CONNECTED, a PEER ID and PASS for both floor checks. The test launches two headless processes, checking that a falling cube rests at 0.5 m above the floor. It stops the server on exit. Set PORT to override 17432 or GODOT to point to another copy of the same engine.
 
-## Manual launch
+## Network diagnostic
 
 From the repository root, start the server in one terminal.
 
@@ -38,7 +54,7 @@ From the repository root, start the server in one terminal.
 From the same directory in a second terminal, launch the graphical client.
 
 ```sh
-~/.local/bin/godot-4.5.1 --path game -- --address=127.0.0.1 --port=7000
+~/.local/bin/godot-4.5.1 --path game -- --network --address=127.0.0.1 --port=7000
 ```
 
 Look for CONNECTED above the grid. Close the window and press Ctrl+C in the server terminal to stop. Both roles default to 127.0.0.1 and UDP 7000. For a trusted LAN use the laptop interface IPv4 address on both sides. On a port conflict, choose another free port on both sides. After a disconnect restart the client.
@@ -60,14 +76,14 @@ sh game/android-build.sh
 
 The build produces `game/builds/MiniBattle-debug.apk` and checks its signature, package, network permission and ABIs. The preset targets API 35 with minimum API 24. The generated APK and signing files stay outside Git history.
 
-### Two-phone acceptance test
+### Solo phone test
 
-Connect both unlocked phones over USB, authorize debugging and replace SERIAL_A and SERIAL_B with their ADB identifiers. Each must appear as `device`. The test installs or updates the debug package, restarts Mini Battle, presses Home and reopens the same app on each phone in turn. Leave the screens unlocked.
+Connect the unlocked phone over USB and authorize debugging. Replace SERIAL with the device ID from ADB. The test updates the existing package, launches the game, presses Home and reopens it. Leave the phone untouched until the measurements finish.
 
 ```sh
-python3 game/android-test.py SERIAL_A SERIAL_B
+python3 game/android-test.py SERIAL
 ```
 
-Confirm the orange cube and grid are visible before and after returning. Record the model, OS, physical resolution, landscape viewport and frame rate in the test notes. Each sample counts frames for five seconds after two seconds of warmup. This measures the test scene, not gameplay. The local connection label can show OFFLINE during Week 3.
+Verify that the avatar and yard appear in landscape, then try the controls above. The test records two five-second frame samples and checks floor contact and process continuity. Record physical movement testing separately in the [tracker](docs/Mini-Battle-Timeline.pdf).
 
-For a running Android emulator use `python3 game/android-test.py --emulator emulator-5562`, substituting its ADB ID. Emulator results are separate from two-phone acceptance.
+The solo schedule supersedes the original two-phone sequencing in the [architecture](docs/Architecture.md). Keep two-phone acceptance for multiplayer. See [solo test notes](docs/Week-04.md).
