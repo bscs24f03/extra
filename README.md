@@ -1,6 +1,6 @@
 # Mini Battle
 
-**Solo practice · 0.4.1-dev** opens directly in the Depot yard. No login, second player or network connection is needed. The movement prototype has no pistol yet.
+**Solo practice · 0.4.2-dev** opens directly in the Depot yard. No login, second player or network connection is needed. The movement prototype has no pistol yet.
 
 ## Play offline
 
@@ -12,7 +12,7 @@ From the project root run `~/.local/bin/godot-4.5.1 --path game` or open Mini Ba
 | Turn and look | Swipe the open right side | Drag with left mouse button |
 | Jump | Tap Jump while standing | Space |
 | Crouch / prone / stand | Tap the stance icon | C / Z / X |
-| Peek | Hold the left or right lean icon | Hold Q or E |
+| Peek | Hold either lean icon and drag it to look around | Hold Q or E |
 
 Use four contacts together for movement, camera drag, a held peek and a stance or jump. Each contact keeps its original action until release. Tap Crouch or Prone again to stand, or switch directly between them. The standing figure always requests standing. Low cover blocks any stance that does not fit.
 
