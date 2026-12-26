@@ -31,7 +31,7 @@ func run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://solo-test.png")
-	press(1,ui.pad-Vector2(0,40))
+	press(1,ui.pad-Vector2(0,ui.pad_radius*0.48))
 	await frames(30)
 	verify(p.position.z<11.5 and p.position.z>10.7,"walk")
 	press(2,ui.buttons["L"])
@@ -58,10 +58,48 @@ func run() -> void:
 		await frames(3)
 		press(2,Vector2.ZERO,false)
 		verify(p.stance==i,"stance "+str(i))
+	for start in 3:
+		for target in 3:
+			p.set_pose(start)
+			var button: String = ui.STANCES[target]
+			press(7,ui.buttons[button])
+			press(7,Vector2.ZERO,false)
+			await frames(2)
+			verify(p.stance==(0 if start==target else target),ui.STANCES[start]+" to "+button)
+	press(7,ui.buttons["Crouch"])
+	press(7,Vector2.ZERO,false)
+	press(7,ui.buttons["Crouch"])
+	press(7,Vector2.ZERO,false)
+	await frames(3)
+	verify(p.stance==0,"two quick crouch taps return to standing")
+	press(0,ui.pad-Vector2(0,ui.pad_radius))
+	press(2,ui.size/2)
+	press(4,ui.buttons["L"])
+	press(6,ui.buttons["Crouch"])
+	var swipe := InputEventScreenDrag.new()
+	swipe.index = 2
+	swipe.position = ui.buttons["Prone"]
+	swipe.relative = Vector2(34,15)
+	ui._input(swipe)
+	await frames(10)
+	verify(ui.fingers.size()==4 and p.velocity.length()>1 and p.rotation.y<0 and p.lean< -0.2 and p.stance==1,"four contacts move, look, peek and crouch")
+	press(6,Vector2.ZERO,false)
+	press(4,Vector2.ZERO,false)
+	await frames(10)
+	verify(ui.fingers.size()==2 and p.lean==0 and ui.running() and p.stance==1,"independent release and persistent stance")
+	press(0,Vector2.ZERO,false)
+	var yaw := p.rotation.y
+	ui._input(swipe)
+	await frames(8)
+	verify(ui.movement().is_zero_approx() and p.rotation.y<yaw,"look stays captured over stance control")
+	press(2,Vector2.ZERO,false)
+	p.rotation.y = 0
 	p.set_pose(2)
 	p.position = Vector3(0,0.02,-7)
 	await frames(6)
-	p.set_pose(0)
+	press(5,ui.buttons["Prone"])
+	press(5,Vector2.ZERO,false)
+	await frames(2)
 	verify(p.stance==2,"underpass blocks standing")
 	p.position = Vector3(0,0.02,18.5)
 	await frames(6)

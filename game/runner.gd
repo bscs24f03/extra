@@ -99,9 +99,10 @@ func _physics_process(dt: float) -> void:
 		rotation.y = previous_yaw
 	pitch = clampf(pitch - controls.look.y*0.004,-1.1,0.65)
 	controls.look = Vector2.ZERO
-	if controls.pose >= 0:
-		set_pose(controls.pose)
-		controls.pose = -1
+	# Resolve each tap against the last accepted pose, including clearance checks.
+	for requested in controls.poses:
+		set_pose(0 if requested == stance else requested)
+	controls.poses.clear()
 	var stick: Vector2 = controls.movement()
 	var speed := 2.9
 	if stance == 1:
