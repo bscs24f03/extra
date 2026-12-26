@@ -1,6 +1,6 @@
 # Mini Battle
 
-**Solo practice · 0.4.2-dev** opens directly in the Depot yard. No login, second player or network connection is needed. The movement prototype has no pistol yet.
+**Solo practice · 0.5.0-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The movement prototype has no pistol yet.
 
 ## Play offline
 
@@ -14,9 +14,23 @@ From the project root run `~/.local/bin/godot-4.5.1 --path game` or open Mini Ba
 | Crouch / prone / stand | Tap the stance icon | C / Z / X |
 | Peek | Hold either lean icon and drag it to look around | Hold Q or E |
 
-Use four contacts together for movement, camera drag, a held peek and a stance or jump. Each contact keeps its original action until release. Tap Crouch or Prone again to stand, or switch directly between them. The standing figure always requests standing. Low cover blocks any stance that does not fit.
+Use four contacts together for movement, camera drag, a held peek and a stance or jump. Each contact keeps its original action until release. Holding Peek caps sprint speed at walking speed (2.9 m/s). Release to accelerate back to 5.8 m/s with full stick input. The Crouch icon is centered about one inch from the top and right, based on display DPI and available space.
 
-Run down the middle lane, jump the yellow rail and crawl under the yellow beam. Stand up on the other side. Use the containers to practice peeking.
+| Current stance | Jump | Crouch | Prone |
+| --- | --- | --- | --- |
+| Standing | Jump | Crouch | Prone |
+| Crouching | Stand | Stand | Prone |
+| Prone | Stand | Stand | Stand |
+
+The standing figure always requests standing. A low ceiling blocks any change that would not fit.
+
+### Foundry routes
+
+![Foundry overview](docs/Foundry.png)
+
+Walk or run straight into a low wooden box with gold straps to climb automatically. A standing player can climb up to 0.92 m, half the character height. Tall boxes, barriers and obstructed landings reject the climb. Pressing Jump while standing still performs a normal jump.
+
+Take either sloped ramp to the upper galleries and cross the bridge. The center lane has a jump rail and a low crawl passage. The outside lanes have staggered walls, barrels and crates for peeking.
 
 Run `~/.local/bin/godot-4.5.1 --headless --path game --script practice-test.gd` for the movement checks. The network test below is a separate diagnostic.
 
