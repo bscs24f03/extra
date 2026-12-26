@@ -1,6 +1,6 @@
 # Mini Battle
 
-**Week 2 · Godot foundation** — A 3D collision test scene and a dedicated ENet server. The orange cube falls onto a 16 × 12 metre floor. Each process simulates the test independently. The connection indicator verifies transport only. Player synchronization and Android builds come later.
+**Week 3 · Android debug build** — A 3D collision test scene and a dedicated ENet server. The orange cube falls onto a 16 × 12 metre floor. Each process simulates the test independently. The connection indicator verifies transport only. Player synchronization comes later.
 
 ## Setup on Linux Mint 22.3 x86-64
 
@@ -48,3 +48,26 @@ Look for CONNECTED above the grid. Close the window and press Ctrl+C in the serv
 - [Boot and connection](game/boot.gd) selects the role and validates settings.
 - [Test arena](game/arena.gd) shares collision geometry between roles. Only the client draws it.
 - [Technical architecture](docs/Architecture.md) · [PDF](docs/Architecture.pdf) · [Progress tracker](docs/Mini-Battle-Timeline.pdf)
+
+## Android debug build
+
+Use Godot 4.5.1 standard with the matching Android export templates. On this laptop, Temurin JDK 17 is in `~/.local/opt/mb-jdk17` and the Android SDK is in `~/Android/Sdk` (Build Tools 35.0.0 and Platform Tools 37.0.3). For another computer follow the [Godot Android setup guide](https://docs.godotengine.org/en/4.5/tutorials/export/exporting_for_android.html). Set both paths in Editor Settings → Export → Android. Set JAVA_HOME, ANDROID_HOME and GODOT for non-default paths. Keep debug signing keys local.
+
+```sh
+sh game/android-build.sh
+~/Android/Sdk/platform-tools/adb devices -l
+```
+
+The build produces `game/builds/MiniBattle-debug.apk` and checks its signature, package, network permission and ABIs. The preset targets API 35 with minimum API 24. The generated APK and signing files stay outside Git history.
+
+### Two-phone acceptance test
+
+Connect both unlocked phones over USB, authorize debugging and replace SERIAL_A and SERIAL_B with their ADB identifiers. Each must appear as `device`. The test installs or updates the debug package, restarts Mini Battle, presses Home and reopens the same app on each phone in turn. Leave the screens unlocked.
+
+```sh
+python3 game/android-test.py SERIAL_A SERIAL_B
+```
+
+Confirm the orange cube and grid are visible before and after returning. Record the model, OS, physical resolution, landscape viewport and frame rate in the test notes. Each sample counts frames for five seconds after two seconds of warmup. This measures the test scene, not gameplay. The local connection label can show OFFLINE during Week 3.
+
+For a running Android emulator use `python3 game/android-test.py --emulator emulator-5562`, substituting its ADB ID. Emulator results are separate from two-phone acceptance.
