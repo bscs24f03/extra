@@ -70,8 +70,8 @@ if __name__ == "__main__":
     parser.add_argument("--emulator", action="store_true")
     parser.add_argument("serials", nargs="+")
     args = parser.parse_args()
-    expected = 1 if args.emulator else 2
+    expected = 1
     if len(args.serials) != expected or len(set(args.serials)) != expected:
-        parser.error("Select two distinct phones or one --emulator")
+        parser.error("Select one phone or one --emulator")
     for device in args.serials:
         test(device, args.emulator)

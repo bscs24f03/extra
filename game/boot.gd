@@ -1,6 +1,7 @@
 extends Node
 
 const Arena = preload("res://arena.gd")
+var training := true
 var server := false
 var smoke := false
 var address := "127.0.0.1"
@@ -11,6 +12,9 @@ var connected := false
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
+		if arg == "--network":
+			training = false
+			continue
 		if arg == "--server":
 			server = true
 		elif arg == "--smoke":
@@ -24,6 +28,13 @@ func _ready() -> void:
 			return
 	if not address.is_valid_ip_address() or ":" in address or port < 1 or port > 65535:
 		fail("Expected an IPv4 address and port 1-65535")
+		return
+
+	if training and not server and not smoke:
+		arena = preload("res://practice.gd").new()
+		add_child(arena)
+		if OS.has_feature("android") and OS.is_debug_build():
+			measure_scene("launch")
 		return
 
 	arena = Arena.new()
