@@ -80,7 +80,7 @@ func drag(id: int, point: Vector2, delta: Vector2) -> void:
 			stick = ((point-pad)/(pad_radius * 0.8)).limit_length()
 			if stick.length() < 0.10:
 				stick = Vector2.ZERO
-		"look":
+		"look", "L", "R":
 			look += delta
 
 func _input(event: InputEvent) -> void:

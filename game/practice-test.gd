@@ -93,6 +93,22 @@ func run() -> void:
 	await frames(8)
 	verify(ui.movement().is_zero_approx() and p.rotation.y<yaw,"look stays captured over stance control")
 	press(2,Vector2.ZERO,false)
+	for side in ["L","R"]:
+		var direction := -1 if side == "L" else 1
+		var old_yaw := p.rotation.y
+		var old_pitch := p.pitch
+		press(8,ui.buttons[side])
+		swipe.index = 8
+		swipe.relative = Vector2(60,20) * direction
+		swipe.position = ui.buttons[side] + swipe.relative
+		ui._input(swipe)
+		await frames(10)
+		verify(p.lean*direction > 0.2 and (old_yaw-p.rotation.y)*direction > 0.1 and (old_pitch-p.pitch)*direction > 0.04,side+" peek drag rotates both axes")
+		press(8,swipe.position,false)
+		var held_yaw := p.rotation.y
+		ui._input(swipe)
+		await frames(12)
+		verify(p.lean==0 and is_equal_approx(p.rotation.y,held_yaw),side+" release keeps camera heading and ends lean")
 	p.rotation.y = 0
 	p.set_pose(2)
 	p.position = Vector3(0,0.02,-7)
