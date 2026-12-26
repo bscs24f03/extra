@@ -15,7 +15,7 @@ The local debug APK is `game/builds/MiniBattle-debug.apk`. Run the [build and de
 | Device | OS | Screen and app viewport | Launch | After Home and resume |
 | --- | --- | --- | --- | --- |
 | AOSP x86-64 emulator, host GPU | Android 11 | 540 × 960, landscape 960 × 540 | 60.0 FPS | 60.0 FPS |
-| Phone A | Pending | Pending | Pending | Pending |
+| Phone A · RMX3939 | Android 16 | 720 × 1600, landscape 1600 × 720 | 57.3 FPS | 57.2 FPS |
 | Phone B | Pending | Pending | Pending | Pending |
 
 On the host GPU, the debug app stayed in the same process, reported floor contact twice and logged no Godot runtime errors. The resumed screen showed the grid, cube and status text. These are five-second samples of a simple test scene.
@@ -24,4 +24,4 @@ The first run with the emulator's SwiftShader backend failed shader linking and 
 
 ## Remaining acceptance check
 
-ADB listed no physical devices. Install the same APK on both authorized phones, record model, Android version, screen size and both FPS samples above, and verify landscape rendering after resume before checking the second Week 3 box.
+Phone A passed with the matching APK hash, floor contact and landscape rendering after resume. The grid and cube were visible. Test Phone B with the same APK before checking the second Week 3 box.
