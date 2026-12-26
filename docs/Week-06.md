@@ -34,3 +34,16 @@ The temporary test package was removed and the game reopened normally. The deskt
 | 0.4.1-dev repeat | 21.9 | 21.8 |
 
 Both normal runs resumed with floor contact. These five-second samples are below the 30 FPS goal. Profile before attributing the drop to a specific change. Week 6 remains open for frame-rate recovery, camera clearance, pace and animation review and a full lap with manual touch input.
+
+## Peek camera follow-up · 0.4.2-dev
+
+Installed version code 4 on the same RMX3939. The installed APK matched SHA-256 `0c75900016d9e7109daea68709233027ab34698d320c7b640d19cf603abbd547`. Launch and resume passed at 1600 × 720 with floor contact. Five-second samples were 20.8 FPS on launch, 21.6 FPS after resume and 22.1 FPS on a second launch. These samples remain below the 30 FPS goal.
+
+Android touch events exercised one held pointer per side on the physical phone. Game screenshots confirmed each step.
+
+| Control | Horizontal drag | Vertical drag | Release |
+| --- | --- | --- | --- |
+| Left peek | Turned left while leaning left | Looked up without losing lean | Stood upright and retained the new view |
+| Right peek | Turned right while leaning right | Looked down without losing lean | Stood upright and retained the new view |
+
+All 31 desktop checks passed, including four peek-drag and release assertions. This follow-up covers same-finger camera control. The four-contact device test above was on 0.4.1-dev. The full lap and refinement work remain open.
