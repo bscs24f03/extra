@@ -13,6 +13,11 @@ var camera := Camera3D.new()
 var pitch := -0.18
 var phase := 0.0
 var lean := 0.0
+const MAX_CLIMB := 0.92
+var climbing := false
+var climb_start := Vector3.ZERO
+var climb_end := Vector3.ZERO
+var climb_time := 0.0
 
 func _ready() -> void:
 	shape.radius = 0.28
@@ -92,6 +97,44 @@ func set_pose(next: int) -> void:
 	collider.shape = candidate
 	collider.position.y = h/2
 
+# Only mantle tagged crates. Sweep the full standing capsule up and across
+# before committing, so a roof, a higher stack or a corner blocks the move.
+func try_climb(direction: Vector3) -> void:
+	if stance != 0 or not is_on_floor() or direction.length() < 0.25:
+		return
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		if not hit.get_collider().is_in_group("climbable"):
+			continue
+		var normal := hit.get_normal()
+		if absf(normal.y)>0.05 or direction.normalized().dot(normal)>-0.65:
+			continue
+		var target := global_position - normal*0.7
+		var ray := PhysicsRayQueryParameters3D.create(target+Vector3.UP*(MAX_CLIMB+0.03),target)
+		ray.exclude = [get_rid()]
+		var top := get_world_3d().direct_space_state.intersect_ray(ray)
+		if top.is_empty() or top.collider != hit.get_collider():
+			continue
+		var rise: float = top.position.y - global_position.y
+		if rise <= 0.02 or rise > MAX_CLIMB + 0.001:
+			continue
+		var lift := Vector3.UP*(rise+0.015)
+		if test_move(global_transform,lift) or test_move(global_transform.translated(lift),target-global_position):
+			continue
+		climb_start = global_position
+		climb_end = target+lift
+		climb_time = 0.0
+		climbing = true
+		velocity = Vector3.ZERO
+		return
+
+func advance_climb(dt: float) -> void:
+	climb_time += dt
+	var next := climb_start.lerp(climb_end,smoothstep(0.17,0.34,climb_time))
+	next.y = lerpf(climb_start.y,climb_end.y,smoothstep(0.0,0.17,climb_time))
+	if move_and_collide(next-global_position) or climb_time >= 0.34:
+		climbing = false
+
 func _physics_process(dt: float) -> void:
 	var previous_yaw := rotation.y
 	rotation.y -= controls.look.x * 0.005
@@ -99,32 +142,48 @@ func _physics_process(dt: float) -> void:
 		rotation.y = previous_yaw
 	pitch = clampf(pitch - controls.look.y*0.004,-1.1,0.65)
 	controls.look = Vector2.ZERO
-	# Resolve each tap against the last accepted pose, including clearance checks.
-	for requested in controls.poses:
-		set_pose(0 if requested == stance else requested)
-	controls.poses.clear()
-	var stick: Vector2 = controls.movement()
-	var speed := 2.9
-	if stance == 1:
-		speed = 1.9
-	elif stance == 2:
-		speed = 1.05
-	elif controls.running():
-		speed = 5.8
-	var direction := basis * Vector3(stick.x,0,stick.y)
-	velocity.x = move_toward(velocity.x,direction.x*speed,dt*24)
-	velocity.z = move_toward(velocity.z,direction.z*speed,dt*24)
-	if controls.jump and is_on_floor() and stance == 0:
-		velocity.y = 5.8
-	controls.jump = false
-	velocity.y -= 16*dt
-	move_and_slide()
+	if climbing:
+		controls.poses.clear()
+		controls.jump = false
+		advance_climb(dt)
+	else:
+		for requested in controls.poses:
+			# From prone every stance button requests standing.
+			set_pose(0 if stance == 2 or requested == stance else requested)
+		controls.poses.clear()
+		var stick: Vector2 = controls.movement()
+		var speed := 2.9
+		if stance == 1:
+			speed = 1.9
+		elif stance == 2:
+			speed = 1.05
+		elif controls.running():
+			speed = 5.8
+		var direction := basis * Vector3(stick.x,0,stick.y)
+		velocity.x = move_toward(velocity.x,direction.x*speed,dt*24)
+		velocity.z = move_toward(velocity.z,direction.z*speed,dt*24)
+		if controls.jump and is_on_floor():
+			if stance == 0:
+				velocity.y = 5.8
+			else:
+				set_pose(0)
+		controls.jump = false
+		velocity.y -= 16*dt
+		move_and_slide()
+		try_climb(direction)
 	var travel := Vector2(velocity.x,velocity.z).length()
 	phase += dt*travel*3.0
 	var stride := sin(phase)*minf(travel*0.24,0.68) if is_on_floor() else 0.35
 	var offset := safe_offset(Vector3.UP*(shape.height-0.27),Vector3.RIGHT*controls.peek()*0.42,0.22)
 	lean = move_toward(lean,offset.x,dt*3)
 	pose_model(stride)
+	if climbing:
+		var reach := sin(PI*climb_time/0.34)
+		torso.rotation.x -= 0.45*reach
+		for arm in arms:
+			arm.rotation.x = 0.3+1.9*reach
+		legs[0].rotation.x = reach
+		knees[0].rotation.x = -1.2*reach
 	camera.rotation.x = pitch
 	var pivot := Vector3(0,shape.height-0.12,0)
 	var shoulder := safe_offset(pivot,Vector3.RIGHT*(0.42+lean),0.15)

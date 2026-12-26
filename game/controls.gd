@@ -36,6 +36,17 @@ func layout() -> void:
 		var ref: Vector3 = LAYOUT[key]
 		buttons[key] = Vector2(size.x * ref.x / 1600, size.y * ref.y / 702)
 		radii[key] = ref.z * unit
+	# Convert the one-inch centre inset from display pixels to canvas units.
+	var dpi := DisplayServer.screen_get_dpi()
+	var scale_factor := get_viewport().get_screen_transform().get_scale().x
+	var inset := clampf(dpi/maxf(scale_factor,0.01),radii["Crouch"]+5,minf(size.y*0.5,size.x*0.32))
+	buttons["Crouch"] = Vector2(size.x-inset,inset)
+	# Keep the lower cluster usable on unusually dense screens.
+	for key in ["R","L","Jump"]:
+		var delta: Vector2 = buttons[key]-buttons["Crouch"]
+		var distance: float = radii[key]+radii["Crouch"]+3
+		if delta.length() < distance:
+			buttons[key] = buttons["Crouch"] + delta.normalized()*distance
 	queue_redraw()
 
 func movement() -> Vector2:
@@ -44,7 +55,7 @@ func movement() -> Vector2:
 	return keys.normalized() if not keys.is_zero_approx() else stick
 
 func running() -> bool:
-	return stick.length()>0.86 or Input.is_key_pressed(KEY_SHIFT)
+	return (stick.length()>0.86 or Input.is_key_pressed(KEY_SHIFT)) and is_zero_approx(peek())
 
 func peek() -> float:
 	return float(fingers.values().has("R") or Input.is_key_pressed(KEY_E)) - float(fingers.values().has("L") or Input.is_key_pressed(KEY_Q))
@@ -110,8 +121,15 @@ func clear_input() -> void:
 	jump = false
 	poses.clear()
 
+var previous_display := []
 func _process(_dt: float) -> void:
-	queue_redraw()
+	if not player:
+		return
+	var display := [stick, fingers.values(), player.stance, player.climbing,
+		player.is_on_floor(), movement().length_squared()>0, running()]
+	if display != previous_display:
+		previous_display = display
+		queue_redraw()
 
 func label(center: Vector2, text: String, pixels: int, tint := Color.WHITE) -> void:
 	draw_string(ThemeDB.fallback_font,center+Vector2(-90,pixels*0.34),text,HORIZONTAL_ALIGNMENT_CENTER,180,pixels,tint)
@@ -124,9 +142,11 @@ func _draw() -> void:
 	var border := Color("efffffa0")
 	draw_rect(Rect2(24,22,196,53),dark)
 	draw_rect(Rect2(24,22,4,53),mint)
-	label(Vector2(122,38),"SOLO   /   DEPOT",15)
+	label(Vector2(122,38),"SOLO   /   FOUNDRY",15)
 	var state: String = ["Standing","Crouching","Prone"][player.stance]
-	if not player.is_on_floor():
+	if player.climbing:
+		state = "Climbing"
+	elif not player.is_on_floor():
 		state = "Airborne"
 	elif player.stance == 0 and movement().length()>0:
 		state = "Running" if running() else "Walking"
