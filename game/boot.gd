@@ -29,6 +29,8 @@ func _ready() -> void:
 	arena = Arena.new()
 	add_child(arena)
 	arena.build(not server)
+	if OS.has_feature("android") and OS.is_debug_build():
+		measure_scene("launch")
 	var endpoint := "%s:%d" % [address, port]
 	if server:
 		peer.set_bind_ip(address)
@@ -72,3 +74,32 @@ func check_startup() -> void:
 func fail(message: String) -> void:
 	printerr(message)
 	get_tree().quit(1)
+
+# The Android debug build reports the scene's actual viewport and rendered frames.
+# Wait for warmup after each resume so loading time does not bias the sample.
+var sample_generation := 0
+
+func _notification(what: int) -> void:
+	if not OS.has_feature("android") or not OS.is_debug_build():
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		sample_generation += 1
+		print("MB_PAUSE")
+	elif what == NOTIFICATION_APPLICATION_RESUMED and is_node_ready():
+		measure_scene("resume")
+
+func measure_scene(phase: String) -> void:
+	sample_generation += 1
+	var generation := sample_generation
+	await get_tree().create_timer(2.0).timeout
+	if generation != sample_generation:
+		return
+	var start := Time.get_ticks_msec()
+	var frames := Engine.get_frames_drawn()
+	await get_tree().create_timer(5.0).timeout
+	if generation != sample_generation:
+		return
+	var elapsed := Time.get_ticks_msec() - start
+	var fps := 1000.0 * (Engine.get_frames_drawn() - frames) / elapsed
+	var size := DisplayServer.window_get_size()
+	print("MB_SAMPLE %s %d %d %.1f %s" % [phase, size.x, size.y, fps, arena.floor_verified()])
