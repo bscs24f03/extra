@@ -75,3 +75,18 @@ Android taps on the phone verified all nine transitions at spawn. These results 
 A diagonal joystick hold triggered Climbing at a gold-strapped crate and ended standing on top. With sprint held via Android key input, touching each peek button changed Running to Walking and leaned the character toward that side. Each release restored Running. The center rail blocked forward movement. The phone check verified movement states, while the 45 passing local checks covered the speed cap and its release.
 
 The player climbed the orange ramp, crossed the bridge to the teal deck without jumping and returned to ground level on the opposite side. Off-center approaches hit the parapet as expected. Week 6 remains open for a manual touch lap, physical button spacing, camera clearance and animation review.
+
+## Camera, movement and graphics · 27 December 2026 · 0.5.1-dev
+
+Installed version code 6 on the RMX3939, Android 16, Mali-G57 at 1600 × 720. The installed package matched the signed local APK (SHA-256 `ca6580bc295a7d2528195e099fd04c6c4cfbcb97788074ca4903907aa02b5e6a`). All 52 local checks passed in both graphical and headless runs. The phone used the default visual effects.
+
+| Android input | Observed on the phone |
+| --- | --- |
+| Crouch, prone, then stand at spawn | The skyline and bridge stayed fixed as the body lowered and rose. |
+| Joystick right and left | The character turned into each direction while the camera kept its heading. |
+| Lower crouch, prone on its right, jump above prone | Each button activated the expected action. Jump showed Airborne followed by Standing. |
+| Left and right peek | Each original button highlighted on hold and cleared on release. |
+
+The five-second samples reached 38.1 FPS on launch and 38.2 after resume, with floor contact both times. During ten alternating lateral joystick holds, Android SurfaceFlinger reported 407 presented frames over 10.93 seconds (37.2 FPS). These samples exceeded the 30 FPS target. Launch and resume averaged about 3 FPS less than 0.5.0. No Godot runtime errors appeared in the sampled log.
+
+These were scripted Android inputs on a physical phone. A manual lap for comfort, camera clearance around obstacles and sustained performance under heat remains open.
