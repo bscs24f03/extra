@@ -48,7 +48,7 @@ Android touch events exercised one held pointer per side on the physical phone. 
 
 All 31 desktop checks passed, including four peek-drag and release assertions. This follow-up covers same-finger camera control. The four-contact device test above was on 0.4.1-dev. The full lap and refinement work remain open.
 
-## Foundry · 0.5.0-dev · desktop and APK only
+## Foundry · 0.5.0-dev · build verification
 
 [Map overview](Foundry.png) · [Controls and routes](../README.md#foundry-routes)
 
@@ -58,4 +58,20 @@ All 45 headless checks passed. The graphical suite passed 44 checks before the f
 
 Holding peek limits sprinting to walking speed. From prone all three controls request standing. Jump from crouch requests standing without a jump. The crouch center uses the reported screen DPI for a one-inch top and right inset, constrained on small screens.
 
-Signed debug APK version code 5 passed signature, INTERNET permission, package and ABI checks. SHA-256: `496be88fb70aebc4d95b27b1dbf89040dc39029721b375f2f75271f8d0fc004f`. This build was not installed on a phone. Physical spacing, frame rate and a full phone lap remain unverified.
+Signed debug APK version code 5 passed signature, INTERNET permission, package and ABI checks. SHA-256: `496be88fb70aebc4d95b27b1dbf89040dc39029721b375f2f75271f8d0fc004f`.
+
+## Foundry phone test · 27 December 2026
+
+Installed version code 5 on the RMX3939 running Android 16. The installed APK matched the SHA-256 above. At 1600 × 720 the five-second samples reached 41.1 FPS on launch and 41.2 FPS after resume. Both reported floor contact. These samples exceed the 30 FPS target but do not measure sustained performance.
+
+Android taps on the phone verified all nine transitions at spawn. These results supersede the earlier prone-to-crouch behavior.
+
+| Starting stance | Jump | Crouch | Prone |
+| --- | --- | --- | --- |
+| Standing | Airborne | Crouching | Prone |
+| Crouching | Standing | Standing | Prone |
+| Prone | Standing | Standing | Standing |
+
+A diagonal joystick hold triggered Climbing at a gold-strapped crate and ended standing on top. With sprint held via Android key input, touching each peek button changed Running to Walking and leaned the character toward that side. Each release restored Running. The center rail blocked forward movement. The phone check verified movement states, while the 45 passing local checks covered the speed cap and its release.
+
+The player climbed the orange ramp, crossed the bridge to the teal deck without jumping and returned to ground level on the opposite side. Off-center approaches hit the parapet as expected. Week 6 remains open for a manual touch lap, physical button spacing, camera clearance and animation review.
