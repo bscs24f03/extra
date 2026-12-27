@@ -1,6 +1,6 @@
 # Mini Battle
 
-**Solo practice · 0.5.0-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The movement prototype has no pistol yet.
+**Solo practice · 0.5.1-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The movement prototype has no pistol yet.
 
 ## Play offline
 
@@ -14,7 +14,7 @@ From the project root run `~/.local/bin/godot-4.5.1 --path game` or open Mini Ba
 | Crouch / prone / stand | Tap the stance icon | C / Z / X |
 | Peek | Hold either lean icon and drag it to look around | Hold Q or E |
 
-Use four contacts together for movement, camera drag, a held peek and a stance or jump. Each contact keeps its original action until release. Holding Peek caps sprint speed at walking speed (2.9 m/s). Release to accelerate back to 5.8 m/s with full stick input. The Crouch icon is centered about one inch from the top and right, based on display DPI and available space.
+Use four contacts together for movement, camera drag, a held peek and a stance or jump. Each contact keeps its original action until release. Holding Peek caps sprint speed at walking speed (2.9 m/s). Release to accelerate back to 5.8 m/s with full stick input. Crouch sits below the peek buttons, with Prone to its right and Jump above Prone. The body turns toward movement independently of the camera. The camera stays level across stances unless blocked by geometry.
 
 | Current stance | Jump | Crouch | Prone |
 | --- | --- | --- | --- |
@@ -25,6 +25,8 @@ Use four contacts together for movement, camera drag, a held peek and a stance o
 The standing figure always requests standing. A low ceiling blocks any change that would not fit.
 
 ### Foundry routes
+
+Foundry uses metallic and roughness materials, seeded foliage, simulated sparks, ray-marched vent vapor and screen-space reflections on wet concrete. Launch with `-- --lite` to skip vapor and reflections.
 
 ![Foundry overview](docs/Foundry.png)
 
