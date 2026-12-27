@@ -10,6 +10,8 @@ const STEEL := "344256"
 const CREAM := "ffe5af"
 var blocks := []
 var drums := []
+var metal := []
+var grasses := []
 var structure := StaticBody3D.new()
 var crates := StaticBody3D.new()
 
@@ -45,7 +47,10 @@ func _ready() -> void:
 	cylinder.radial_segments = 12
 	cylinder.rings = 0
 	cylinder.height = 1
-	batch(drums,cylinder)
+	batch(drums,cylinder,0.58,0.36)
+	dress_yard()
+	batch(metal,BoxMesh.new(),0.65,0.33)
+	batch(grasses,BoxMesh.new())
 	add_child(controls)
 	player.controls = controls
 	add_child(player)
@@ -55,11 +60,12 @@ func _ready() -> void:
 func floor_verified() -> bool:
 	return player.is_on_floor()
 
-# Static detail shares two instanced meshes. Only solid gameplay volumes get shapes.
-func batch(parts: Array, mesh: Mesh) -> void:
+# Static detail is batched by material. Only solid gameplay volumes get shapes.
+func batch(parts: Array, mesh: Mesh, metallic := 0.0, roughness := 0.86) -> void:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.94
+	material.roughness = roughness
+	material.metallic = metallic
 	mesh.material = material
 	var instances := MultiMesh.new()
 	instances.transform_format = MultiMesh.TRANSFORM_3D
@@ -80,7 +86,8 @@ func solid(body: StaticBody3D, shape: Shape3D, pos: Vector3, axes := Basis.IDENT
 	body.add_child(c)
 
 func box(pos: Vector3, size: Vector3, tint: String, wall := false, axes := Basis.IDENTITY) -> void:
-	blocks.append([Transform3D(axes*Basis.from_scale(size),pos),Color(tint)])
+	var parts := metal if tint in [STEEL,GOLD,RUST,"177d88"] else blocks
+	parts.append([Transform3D(axes*Basis.from_scale(size),pos),Color(tint)])
 	if wall:
 		var shape := BoxShape3D.new()
 		shape.size = size
@@ -202,3 +209,61 @@ func build_yard() -> void:
 	for x in [-1.8,1.8]:
 		box(Vector3(x,1,-7),Vector3(0.4,2,3),STEEL,true)
 	box(Vector3(0,1.4,-7),Vector3(3.2,1.2,3),GOLD,true)
+
+func effect(mesh: Mesh, pos: Vector3, shader: Shader) -> void:
+	var node := MeshInstance3D.new()
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	node.mesh = mesh
+	node.material_override = material
+	node.position = pos
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 19.0
+	add_child(node)
+
+func dress_yard() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 510
+	var wet := PlaneMesh.new()
+	wet.size = Vector2(3.6,2.1)
+	var steam := BoxMesh.new()
+	var lite := "--lite" in OS.get_cmdline_user_args()
+	for side in [-1,1]:
+		var vent := Vector3(-4.0*side,0,6.4*side)
+		for i in range(-3,4):
+			box(vent+Vector3(i*0.095,0.025,0),Vector3(0.055,0.05,0.66),STEEL)
+		if not lite:
+			effect(steam,vent+Vector3.UP*0.55,preload("res://vapor.gdshader"))
+			effect(wet,Vector3(1.25*side,0.018,9.4*side),preload("res://wet.gdshader"))
+		# Seeded grass clumps around wall seams and the foot of the vents.
+		for i in 54:
+			var center := Vector3(side*17.02,0,rng.randf_range(-18,18))
+			if i<18:
+				center = Vector3(rng.randf_range(-16,16),0,18.95*side)
+			elif i<25:
+				center = vent+Vector3(-0.56,0,rng.randf_range(-0.42,0.42))
+			for j in 9:
+				var h := rng.randf_range(0.14,0.48)
+				var axes := Basis(Vector3.UP,rng.randf_range(0,TAU))*Basis(Vector3.RIGHT,rng.randf_range(0.05,0.76))
+				var origin := center+Vector3(rng.randf_range(-0.15,0.15),0,rng.randf_range(-0.15,0.15))
+				var transform_blade := Transform3D(axes.scaled_local(Vector3(0.045,h,0.018)),origin+axes.y*h/2)
+				grasses.append([transform_blade,Color("416443").lerp(Color("c0bb58"),rng.randf())])
+		var sparks := CPUParticles3D.new()
+		sparks.position = vent
+		sparks.amount = 18
+		sparks.lifetime = 1.45
+		sparks.direction = Vector3.UP
+		sparks.spread = 23
+		sparks.initial_velocity_min = 0.45
+		sparks.initial_velocity_max = 1.3
+		sparks.gravity = Vector3(0.23,-0.6,0)
+		sparks.scale_amount_min = 0.35
+		var mote := BoxMesh.new()
+		mote.size = Vector3(0.022,0.04,0.022)
+		var glow := StandardMaterial3D.new()
+		glow.emission_enabled = true
+		glow.emission = Color("ffaa38")
+		mote.material = glow
+		sparks.mesh = mote
+		sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(sparks)

@@ -8,12 +8,12 @@ var jump := false
 const STANCES := ["Stand", "Crouch", "Prone"]
 # Centers and radii in the supplied 1600 x 702 landscape layout.
 const LAYOUT := {
-	"Crouch": Vector3(993, 239, 78),
+	"Crouch": Vector3(1170, 609, 78),
 	"L": Vector3(983, 381, 54),
 	"R": Vector3(1130, 381, 54),
-	"Jump": Vector3(1294, 509, 82),
-	"Prone": Vector3(1203, 639, 53),
-	"Stand": Vector3(1358, 639, 49),
+	"Jump": Vector3(1340, 446, 82),
+	"Prone": Vector3(1340, 609, 53),
+	"Stand": Vector3(1480, 609, 49),
 }
 var poses: Array[int] = []
 var radii := {}
@@ -36,17 +36,6 @@ func layout() -> void:
 		var ref: Vector3 = LAYOUT[key]
 		buttons[key] = Vector2(size.x * ref.x / 1600, size.y * ref.y / 702)
 		radii[key] = ref.z * unit
-	# Convert the one-inch centre inset from display pixels to canvas units.
-	var dpi := DisplayServer.screen_get_dpi()
-	var scale_factor := get_viewport().get_screen_transform().get_scale().x
-	var inset := clampf(dpi/maxf(scale_factor,0.01),radii["Crouch"]+5,minf(size.y*0.5,size.x*0.32))
-	buttons["Crouch"] = Vector2(size.x-inset,inset)
-	# Keep the lower cluster usable on unusually dense screens.
-	for key in ["R","L","Jump"]:
-		var delta: Vector2 = buttons[key]-buttons["Crouch"]
-		var distance: float = radii[key]+radii["Crouch"]+3
-		if delta.length() < distance:
-			buttons[key] = buttons["Crouch"] + delta.normalized()*distance
 	queue_redraw()
 
 func movement() -> Vector2:

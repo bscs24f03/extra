@@ -5,6 +5,7 @@ var controls: Control
 var stance := 0
 var collider := CollisionShape3D.new()
 var shape := CapsuleShape3D.new()
+var model := Node3D.new()
 var torso := Node3D.new()
 var arms: Array[Node3D] = []
 var legs: Array[Node3D] = []
@@ -26,7 +27,8 @@ func _ready() -> void:
 	add_child(collider)
 	collider.position.y = shape.height / 2
 	add_child(camera)
-	add_child(torso)
+	add_child(model)
+	model.add_child(torso)
 	# Model space is relative to the hips.
 	piece(torso,Vector3(0,0.33,0),Vector3(0.5,0.64,0.32),"194756")
 	piece(torso,Vector3(0,0.1,0),Vector3(0.54,0.12,0.36),"19283a")
@@ -46,7 +48,7 @@ func _ready() -> void:
 		piece(arm,Vector3(0,-0.42,-0.04),Vector3(0.15,0.25,0.17),"bd7b53")
 		piece(arm,Vector3(0,-0.57,-0.07),Vector3(0.17,0.15,0.2),"19283a")
 		var leg := Node3D.new()
-		add_child(leg)
+		model.add_child(leg)
 		leg.position.x = side*0.14
 		legs.append(leg)
 		piece(leg,Vector3(0,-0.19,0),Vector3(0.21,0.39,0.25),"34485c")
@@ -71,7 +73,7 @@ func piece(parent: Node3D, center: Vector3, size: Vector3, color: String) -> voi
 func fits(candidate: Shape3D, height: float) -> bool:
 	var check := PhysicsShapeQueryParameters3D.new()
 	check.shape = candidate
-	check.transform = global_transform
+	check.transform = global_transform * Transform3D(model.basis,Vector3.ZERO)
 	check.transform.origin += Vector3.UP*(height/2+0.015)
 	check.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(check,1).is_empty()
@@ -95,6 +97,7 @@ func set_pose(next: int) -> void:
 	stance = next
 	shape.height = h
 	collider.shape = candidate
+	collider.rotation.y = model.rotation.y if next == 2 else 0.0
 	collider.position.y = h/2
 
 # Only mantle tagged crates. Sweep the full standing capsule up and across
@@ -152,6 +155,14 @@ func _physics_process(dt: float) -> void:
 			set_pose(0 if stance == 2 or requested == stance else requested)
 		controls.poses.clear()
 		var stick: Vector2 = controls.movement()
+		# Turn the visible body independently of camera yaw. Keep the long crawl box aligned.
+		if stick.length_squared() > 0.01:
+			var old_heading := model.rotation.y
+			model.rotation.y = rotate_toward(old_heading,atan2(-stick.x,-stick.y),dt*10.0)
+			if stance == 2:
+				if not fits(collider.shape,shape.height):
+					model.rotation.y = old_heading
+				collider.rotation.y = model.rotation.y
 		var speed := 2.9
 		if stance == 1:
 			speed = 1.9
@@ -185,7 +196,9 @@ func _physics_process(dt: float) -> void:
 		legs[0].rotation.x = reach
 		knees[0].rotation.x = -1.2*reach
 	camera.rotation.x = pitch
-	var pivot := Vector3(0,shape.height-0.12,0)
+	# Stance changes leave the horizon fixed. Only overhead geometry lowers the camera.
+	var base := Vector3.UP*0.32
+	var pivot := base + safe_offset(base,Vector3.UP*1.4,0.19)
 	var shoulder := safe_offset(pivot,Vector3.RIGHT*(0.42+lean),0.15)
 	var anchor := pivot + shoulder
 	camera.position = anchor + safe_offset(anchor,camera.basis.z*3.25,0.16)

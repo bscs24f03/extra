@@ -53,11 +53,20 @@ func run() -> void:
 	press(1,Vector2.ZERO,false)
 	await frames(20)
 	verify(p.position.z<4.5 and p.is_on_floor(),"clear rail and land")
+	verify(ui.buttons.Crouch.x < ui.buttons.Prone.x and ui.buttons.Crouch.y == ui.buttons.Prone.y and ui.buttons.Jump.x == ui.buttons.Prone.x and ui.buttons.Jump.y < ui.buttons.Prone.y,"stance layout")
+	var view := p.camera.position
 	for i in [1,2,0]:
 		press(2,ui.buttons[["Stand","Crouch","Prone"][i]])
 		await frames(3)
 		press(2,Vector2.ZERO,false)
 		verify(p.stance==i,"stance "+str(i))
+		verify(p.camera.position.is_equal_approx(view),"stable stance camera "+str(i))
+	for side in [1,-1]:
+		press(1,ui.pad+Vector2(side*ui.pad_radius*0.4,0))
+		await frames(23)
+		verify(-p.model.basis.z.x*side>0.99 and is_zero_approx(p.rotation.y),"face movement without rotating camera "+str(side))
+		press(1,Vector2.ZERO,false)
+		await frames(10)
 	for start in 3:
 		for target in 3:
 			p.set_pose(start)
@@ -117,6 +126,7 @@ func run() -> void:
 	press(5,Vector2.ZERO,false)
 	await frames(2)
 	verify(p.stance==2,"underpass blocks standing")
+	verify(p.camera.position.y<0.8,"camera clears crawl tunnel")
 	for key in ["Jump","Crouch"]:
 		press(5,ui.buttons[key])
 		press(5,Vector2.ZERO,false)
