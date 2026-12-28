@@ -50,7 +50,13 @@ func _ready() -> void:
 	batch(drums,cylinder,0.58,0.36)
 	dress_yard()
 	batch(metal,BoxMesh.new(),0.65,0.33)
-	batch(grasses,BoxMesh.new())
+	# A double-sided tapered blade replaces each 12-triangle grass box.
+	var blade := SurfaceTool.new()
+	blade.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tip in [Vector3(-0.5,-0.5,0),Vector3(0.18,0.5,0.35),Vector3(0.5,-0.5,0)]:
+		blade.set_normal(Vector3(0,0.35,1).normalized())
+		blade.add_vertex(tip)
+	batch(grasses,blade.commit())
 	add_child(controls)
 	player.controls = controls
 	add_child(player)
@@ -66,7 +72,11 @@ func batch(parts: Array, mesh: Mesh, metallic := 0.0, roughness := 0.86) -> void
 	material.vertex_color_use_as_albedo = true
 	material.roughness = roughness
 	material.metallic = metallic
-	mesh.material = material
+	if mesh is ArrayMesh:
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mesh.surface_set_material(0,material)
+	else:
+		mesh.material = material
 	var instances := MultiMesh.new()
 	instances.transform_format = MultiMesh.TRANSFORM_3D
 	instances.use_colors = true
@@ -77,6 +87,7 @@ func batch(parts: Array, mesh: Mesh, metallic := 0.0, roughness := 0.86) -> void
 		instances.set_instance_color(i,parts[i][1])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = instances
+	parts.clear()
 	add_child(node)
 
 func solid(body: StaticBody3D, shape: Shape3D, pos: Vector3, axes := Basis.IDENTITY) -> void:

@@ -1,5 +1,8 @@
 extends Control
 
+const ICONS := preload("res://actions.svg")
+const ICON_SLOT := {"Crouch":0,"L":1,"R":2,"Jump":3,"Prone":4,"Stand":5}
+
 var player: CharacterBody3D
 var fingers := {}
 var stick := Vector2.ZERO
@@ -47,7 +50,7 @@ func running() -> bool:
 	return (stick.length()>0.86 or Input.is_key_pressed(KEY_SHIFT)) and is_zero_approx(peek())
 
 func peek() -> float:
-	return float(fingers.values().has("R") or Input.is_key_pressed(KEY_E)) - float(fingers.values().has("L") or Input.is_key_pressed(KEY_Q))
+	return float(fingers.find_key("R") != null or Input.is_key_pressed(KEY_E)) - float(fingers.find_key("L") != null or Input.is_key_pressed(KEY_Q))
 
 func touch(id: int, point: Vector2, pressed: bool) -> void:
 	if not pressed:
@@ -150,47 +153,14 @@ func _draw() -> void:
 	for key in buttons:
 		var pos: Vector2 = buttons[key]
 		var r: float = radii[key]
-		var active: bool = fingers.values().has(key) or key == STANCES[player.stance]
+		var active: bool = fingers.find_key(key) != null or key == STANCES[player.stance]
 		draw_circle(pos,r,Color("112437a0" if active else "10203169"),true,-1,true)
 		draw_circle(pos,r,mint if active else Color("ffffff84"),false,2.5 if active else 1.3,true)
-		draw_set_transform(pos,0,Vector2.ONE*r/32.0)
-		draw_action(key,mint if active else Color("ffffffed"))
-		draw_set_transform(Vector2.ZERO)
+	# Submit all six tinted silhouettes together from the same texture.
+	for key in buttons:
+		var r: float = radii[key]
+		var active: bool = fingers.find_key(key) != null or key == STANCES[player.stance]
+		var dst := Rect2(buttons[key]-Vector2.ONE*r,Vector2.ONE*(2*r))
+		draw_texture_rect_region(ICONS,dst,Rect2(192*ICON_SLOT[key],0,192,192),mint if active else Color("ffffffed"))
 	draw_circle(size/2,3,Color("142739"),false,2,true)
 	draw_circle(size/2,2,Color.WHITE)
-
-# Original compact silhouettes in a 64-unit circle.
-func limb(points: PackedVector2Array, ink: Color, width := 4.5) -> void:
-	draw_polyline(points,ink,width,true)
-	for point in points:
-		draw_circle(point,width/2,ink,true,-1,true)
-
-func draw_action(action: String, ink: Color) -> void:
-	match action:
-		"Prone":
-			draw_circle(Vector2(-13,-5),4.5,ink,true,-1,true)
-			limb([Vector2(-7,1),Vector2(4,3)],ink,8)
-			limb([Vector2(-6,1),Vector2(-12,6),Vector2(-22,6)],ink)
-			limb([Vector2(4,3),Vector2(12,1),Vector2(22,5)],ink)
-		"Crouch":
-			draw_circle(Vector2(-4,-13),4.6,ink,true,-1,true)
-			limb([Vector2(-2,-6),Vector2(4,5)],ink,8)
-			limb([Vector2(-1,-5),Vector2(-8,1),Vector2(-16,-3)],ink)
-			limb([Vector2(3,5),Vector2(-10,5),Vector2(-11,16)],ink)
-			limb([Vector2(5,6),Vector2(7,15),Vector2(17,15)],ink)
-		"L","R":
-			var sign_x := -1 if action == "L" else 1
-			draw_circle(Vector2(8*sign_x,-12),5,ink,true,-1,true)
-			limb([Vector2(5*sign_x,-5),Vector2(-4*sign_x,12)],ink,10)
-			limb([Vector2(4*sign_x,-3),Vector2(9*sign_x,6),Vector2(14*sign_x,0)],ink)
-			limb([Vector2(-14*sign_x,-13),Vector2(-14*sign_x,15)],ink,2.5)
-		"Jump":
-			draw_circle(Vector2(1,-11),4.5,ink,true,-1,true)
-			limb([Vector2(0,-4),Vector2(-2,6)],ink,8)
-			limb([Vector2(-15,0),Vector2(-8,-6),Vector2(1,-3),Vector2(12,-17)],ink)
-			limb([Vector2(-15,13),Vector2(-7,13),Vector2(-2,6),Vector2(8,3),Vector2(13,11)],ink)
-		"Stand":
-			draw_circle(Vector2(0,-15),4.6,ink,true,-1,true)
-			limb([Vector2(0,-7),Vector2(0,5)],ink,8)
-			limb([Vector2(-11,4),Vector2(-7,-6),Vector2(7,-6),Vector2(11,4)],ink)
-			limb([Vector2(-6,18),Vector2(0,5),Vector2(6,18)],ink)

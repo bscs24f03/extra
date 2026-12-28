@@ -22,12 +22,23 @@ func press(id: int, position: Vector2, down := true) -> void:
 	event.pressed = down
 	scene.controls._input(event)
 
+func check_grip(label: String) -> void:
+	var rig := scene.player.actor
+	var right := rig.get_bone_global_pose(rig.RIGHT_HAND)
+	var left := rig.get_bone_global_pose(rig.LEFT_HAND)
+	var expected := right * (Basis(Vector3.RIGHT,-PI/2)*rig.SUPPORT)
+	verify(left.origin.distance_to(expected)<0.002 and left.basis.is_equal_approx(right.basis),"two-hand grip "+label)
+
 func run() -> void:
 	root.add_child(scene)
 	await frames(15)
 	var p := scene.player
 	var ui := scene.controls
 	verify(scene.floor_verified(),"grounded spawn")
+	check_grip("standing")
+	verify(p.actor.get_bone_count()==15 and p.actor.body.mesh.get_surface_count()==1,"one skinned character surface")
+	verify(p.actor.body.skin.get_bind_count()==15,"character joints bound")
+	verify(ui.ICONS.get_width()==1152,"button texture loaded")
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://solo-test.png")
@@ -41,15 +52,24 @@ func run() -> void:
 	press(3,ui.buttons["R"])
 	await frames(20)
 	verify(p.lean > 0.2,"right peek")
+	check_grip("peek")
 	press(3,Vector2.ZERO,false)
 	ui.drag(1,ui.pad-Vector2(0,86),Vector2.ZERO)
 	await frames(21)
 	verify(p.velocity.z < -5,"sprint")
+	check_grip("run")
+	verify(p.actor.gait>0.9,"sprint drives stride")
 	press(2,ui.buttons["Jump"])
 	await frames(20)
 	verify(p.position.y>0.8,"jump")
+	check_grip("jump")
+	verify(p.actor.airborne>0.9,"legs tuck in flight")
 	press(2,Vector2.ZERO,false)
-	await frames(35)
+	var absorbed := false
+	for tick in 35:
+		await physics_frame
+		absorbed = absorbed or p.actor.impact > 0.1
+	verify(absorbed,"landing compresses legs")
 	press(1,Vector2.ZERO,false)
 	await frames(20)
 	verify(p.position.z<4.5 and p.is_on_floor(),"clear rail and land")
@@ -60,6 +80,9 @@ func run() -> void:
 		await frames(3)
 		press(2,Vector2.ZERO,false)
 		verify(p.stance==i,"stance "+str(i))
+		await frames(12)
+		verify(absf(p.actor.get_bone_pose_position(0).y-[0.928,0.463,0.15][i])<0.01,"settled pelvis "+str(i))
+		check_grip(ui.STANCES[i])
 		verify(p.camera.position.is_equal_approx(view),"stable stance camera "+str(i))
 	for side in [1,-1]:
 		press(1,ui.pad+Vector2(side*ui.pad_radius*0.4,0))
@@ -184,7 +207,9 @@ func run() -> void:
 		p.rotation.y = PI if side<0 else 0.0
 		await frames(8)
 		press(1,ui.pad-Vector2(0,ui.pad_radius))
-		await frames(115)
+		await frames(44)
+		verify(p.actor.slope.z>0.25,"feet follow ramp "+str(side))
+		await frames(71)
 		press(1,Vector2.ZERO,false)
 		await frames(18)
 		verify(absf(p.position.y-3)<0.05 and p.is_on_floor(),"reach upper deck "+str(side))
@@ -199,4 +224,9 @@ func run() -> void:
 	press(1,Vector2.ZERO,false)
 	await frames(18)
 	verify(p.position.x>7 and absf(p.position.y-3)<0.05,"cross both bridge entrances without jumping")
+	ui.stick = Vector2.ONE.normalized()
+	p.velocity = Vector3.ZERO
+	await frames(1)
+	verify(Vector2(p.velocity.x,p.velocity.z).length()<=0.401,"diagonal acceleration capped")
+	ui.stick = Vector2.ZERO
 	quit(1 if failures else 0)

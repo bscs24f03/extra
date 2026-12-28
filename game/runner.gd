@@ -6,13 +6,10 @@ var stance := 0
 var collider := CollisionShape3D.new()
 var shape := CapsuleShape3D.new()
 var model := Node3D.new()
-var torso := Node3D.new()
-var arms: Array[Node3D] = []
-var legs: Array[Node3D] = []
-var knees: Array[Node3D] = []
+var actor := preload("res://operator.gd").new()
+var sweeps := {}
 var camera := Camera3D.new()
 var pitch := -0.18
-var phase := 0.0
 var lean := 0.0
 const MAX_CLIMB := 0.92
 var climbing := false
@@ -28,47 +25,16 @@ func _ready() -> void:
 	collider.position.y = shape.height / 2
 	add_child(camera)
 	add_child(model)
-	model.add_child(torso)
-	# Model space is relative to the hips.
-	piece(torso,Vector3(0,0.33,0),Vector3(0.5,0.64,0.32),"194756")
-	piece(torso,Vector3(0,0.1,0),Vector3(0.54,0.12,0.36),"19283a")
-	piece(torso,Vector3(0,0.8,0),Vector3(0.34,0.33,0.32),"a66343")
-	piece(torso,Vector3(0,0.91,0),Vector3(0.42,0.22,0.42),"203047")
-	piece(torso,Vector3(0,0.88,0),Vector3(0.43,0.052,0.43),"ff903c")
-	piece(torso,Vector3(0,0.8,-0.17),Vector3(0.38,0.1,0.05),"58dade")
-	piece(torso,Vector3(0,0.39,0.19),Vector3(0.41,0.46,0.18),"263649")
-	piece(torso,Vector3(0,0.45,0.29),Vector3(0.32,0.07,0.03),"ff9234")
-	for side in [-1,1]:
-		var arm := Node3D.new()
-		torso.add_child(arm)
-		arm.position = Vector3(side*0.33,0.56,0)
-		arms.append(arm)
-		piece(arm,Vector3(0,-0.13,0),Vector3(0.17,0.3,0.24),"26838a")
-		piece(arm,Vector3(0,-0.27,0),Vector3(0.18,0.07,0.25),"ff9234")
-		piece(arm,Vector3(0,-0.42,-0.04),Vector3(0.15,0.25,0.17),"bd7b53")
-		piece(arm,Vector3(0,-0.57,-0.07),Vector3(0.17,0.15,0.2),"19283a")
-		var leg := Node3D.new()
-		model.add_child(leg)
-		leg.position.x = side*0.14
-		legs.append(leg)
-		piece(leg,Vector3(0,-0.19,0),Vector3(0.21,0.39,0.25),"34485c")
-		var knee := Node3D.new()
-		leg.add_child(knee)
-		knee.position.y = -0.38
-		knees.append(knee)
-		piece(knee,Vector3(0,-0.14,0),Vector3(0.20,0.32,0.23),"314056")
-		piece(knee,Vector3(0,-0.35,-0.04),Vector3(0.23,0.18,0.34),"152437")
-
-func piece(parent: Node3D, center: Vector3, size: Vector3, color: String) -> void:
-	var part := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(color)
-	mesh.material = mat
-	part.mesh = mesh
-	parent.add_child(part)
-	part.position = center
+	model.add_child(actor)
+	for radius in [0.22,0.19,0.15,0.16]:
+		var probe := SphereShape3D.new()
+		probe.radius = radius
+		var sweep := PhysicsShapeQueryParameters3D.new()
+		sweep.shape = probe
+		sweep.exclude = [get_rid()]
+		sweeps[radius] = sweep
+	floor_snap_length = 0.24
+	floor_constant_speed = true
 
 func fits(candidate: Shape3D, height: float) -> bool:
 	var check := PhysicsShapeQueryParameters3D.new()
@@ -141,7 +107,7 @@ func advance_climb(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	var previous_yaw := rotation.y
 	rotation.y -= controls.look.x * 0.005
-	if stance == 2 and not fits(collider.shape,shape.height):
+	if stance == 2 and previous_yaw != rotation.y and not fits(collider.shape,shape.height):
 		rotation.y = previous_yaw
 	pitch = clampf(pitch - controls.look.y*0.004,-1.1,0.65)
 	controls.look = Vector2.ZERO
@@ -159,7 +125,7 @@ func _physics_process(dt: float) -> void:
 		if stick.length_squared() > 0.01:
 			var old_heading := model.rotation.y
 			model.rotation.y = rotate_toward(old_heading,atan2(-stick.x,-stick.y),dt*10.0)
-			if stance == 2:
+			if stance == 2 and model.rotation.y != old_heading:
 				if not fits(collider.shape,shape.height):
 					model.rotation.y = old_heading
 				collider.rotation.y = model.rotation.y
@@ -171,30 +137,30 @@ func _physics_process(dt: float) -> void:
 		elif controls.running():
 			speed = 5.8
 		var direction := basis * Vector3(stick.x,0,stick.y)
-		velocity.x = move_toward(velocity.x,direction.x*speed,dt*24)
-		velocity.z = move_toward(velocity.z,direction.z*speed,dt*24)
+		# Bound acceleration in the ground plane, including diagonal input.
+		var horizontal := Vector2(velocity.x,velocity.z)
+		var acceleration := 24.0 if is_on_floor() else 6.0
+		horizontal = horizontal.move_toward(Vector2(direction.x,direction.z)*speed,dt*acceleration)
+		velocity.x = horizontal.x
+		velocity.z = horizontal.y
 		if controls.jump and is_on_floor():
 			if stance == 0:
 				velocity.y = 5.8
 			else:
 				set_pose(0)
 		controls.jump = false
-		velocity.y -= 16*dt
+		velocity.y = maxf(-42,velocity.y-16*dt)
+		var before := velocity.y
 		move_and_slide()
+		if is_on_floor() and before < -3.0:
+			actor.impact = minf(-before/8,1)
 		try_climb(direction)
-	var travel := Vector2(velocity.x,velocity.z).length()
-	phase += dt*travel*3.0
-	var stride := sin(phase)*minf(travel*0.24,0.68) if is_on_floor() else 0.35
+	var travel := get_real_velocity().slide(Vector3.UP).length() if not climbing else 0.0
 	var offset := safe_offset(Vector3.UP*(shape.height-0.27),Vector3.RIGHT*controls.peek()*0.42,0.22)
 	lean = move_toward(lean,offset.x,dt*3)
-	pose_model(stride)
-	if climbing:
-		var reach := sin(PI*climb_time/0.34)
-		torso.rotation.x -= 0.45*reach
-		for arm in arms:
-			arm.rotation.x = 0.3+1.9*reach
-		legs[0].rotation.x = reach
-		knees[0].rotation.x = -1.2*reach
+	var reach := sin(PI*climb_time/0.34) if climbing else 0.0
+	var ground := model.global_basis.transposed()*get_floor_normal() if is_on_floor() else Vector3.UP
+	actor.animate(dt,travel,stance,lean,is_on_floor(),reach,ground)
 	camera.rotation.x = pitch
 	# Stance changes leave the horizon fixed. Only overhead geometry lowers the camera.
 	var base := Vector3.UP*0.32
@@ -202,36 +168,12 @@ func _physics_process(dt: float) -> void:
 	var shoulder := safe_offset(pivot,Vector3.RIGHT*(0.42+lean),0.15)
 	var anchor := pivot + shoulder
 	camera.position = anchor + safe_offset(anchor,camera.basis.z*3.25,0.16)
-	torso.visible = camera.position.distance_to(anchor)>0.65
-	for leg in legs:
-		leg.visible = torso.visible
+	model.visible = camera.position.distance_to(anchor)>0.65
 
 func safe_offset(origin: Vector3, motion: Vector3, radius: float) -> Vector3:
 	if motion.is_zero_approx():
 		return Vector3.ZERO
-	var check := PhysicsShapeQueryParameters3D.new()
-	var sphere := SphereShape3D.new()
-	sphere.radius = radius
-	check.shape = sphere
-	check.transform.origin = to_global(origin)
-	check.motion = basis * motion
-	check.exclude = [get_rid()]
-	return motion * get_world_3d().direct_space_state.cast_motion(check)[0]
-
-func pose_model(stride: float) -> void:
-	var prone := stance == 2
-	var hip: float = [0.82,0.46,0.28][stance]
-	torso.position = Vector3(lean*0.55,hip,0)
-	torso.rotation.z = -lean*0.45
-	torso.rotation.x = -PI/2 if prone else (-0.4 if stance == 1 else -0.06)
-	torso.scale.y = 0.75 if stance == 1 else 1.0
-	for i in 2:
-		var swing := stride if i == 0 else -stride
-		arms[i].rotation.x = 2.95 + swing*0.25 if prone else 0.3-swing
-		legs[i].position.y = hip
-		legs[i].rotation.x = -PI/2+swing*0.15 if prone else swing
-		if stance == 1:
-			legs[i].rotation.x = 0.98+swing*0.4
-			knees[i].rotation.x = -1.96
-		else:
-			knees[i].rotation.x = 0.0 if prone else minf(0.0,swing*0.65)
+	var sweep: PhysicsShapeQueryParameters3D = sweeps[radius]
+	sweep.transform = Transform3D(Basis.IDENTITY,to_global(origin))
+	sweep.motion = basis * motion
+	return motion * get_world_3d().direct_space_state.cast_motion(sweep)[0]
