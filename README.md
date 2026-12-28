@@ -1,8 +1,12 @@
 # Mini Battle
 
-**Solo practice · 0.5.1-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The movement prototype has no pistol yet.
+**Solo practice · 0.5.3-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Firing is not implemented yet.
+
+The player uses an original 15-joint human rig. Foot placement follows the floor normal, the stride responds to travel speed and the knees flex on landing. Ground movement uses a single acceleration limit in every direction. Air steering is weaker.
 
 ## Play offline
+
+After a fresh checkout, run `~/.local/bin/godot-4.5.1 --headless --editor --import --path game` once to import the control icons.
 
 From the project root run `~/.local/bin/godot-4.5.1 --path game` or open Mini Battle on Android after installing the new APK.
 
@@ -35,6 +39,8 @@ Walk or run straight into a low wooden box with gold straps to climb automatical
 Take either sloped ramp to the upper galleries and cross the bridge. The center lane has a jump rail and a low crawl passage. The outside lanes have staggered walls, barrels and crates for peeking.
 
 Run `~/.local/bin/godot-4.5.1 --headless --path game --script practice-test.gd` for the movement checks. The network test below is a separate diagnostic.
+
+To compare desktop builds, run `~/.local/bin/godot-4.5.1 --path game --disable-vsync --resolution 1600x720 --script movement-benchmark.gd`. The benchmark reports three four-second lateral movement samples after warmup. Compare on the same hardware with the same settings. Android performance requires a separate device run.
 
 ## Setup on Linux Mint 22.3 x86-64
 
