@@ -8,6 +8,10 @@ var shape := CapsuleShape3D.new()
 var model := Node3D.new()
 var actor := preload("res://operator.gd").new()
 var sweeps := {}
+var pistol := preload("res://pistol.gd").new()
+const SHOT_INTERVAL := 1.0/6.0
+var cooldown := 0.0
+var aim_time := 0.0
 var camera := Camera3D.new()
 var pitch := -0.18
 var lean := 0.0
@@ -24,6 +28,7 @@ func _ready() -> void:
 	add_child(collider)
 	collider.position.y = shape.height / 2
 	add_child(camera)
+	add_child(pistol)
 	add_child(model)
 	model.add_child(actor)
 	for radius in [0.22,0.19,0.15,0.16]:
@@ -105,6 +110,11 @@ func advance_climb(dt: float) -> void:
 		climbing = false
 
 func _physics_process(dt: float) -> void:
+	cooldown = maxf(0.0,cooldown-dt)
+	var shooting: bool = not climbing and cooldown<0.00001 and (controls.fire or controls.trigger_down())
+	if shooting or climbing:
+		controls.fire = false
+	aim_time = 0.28 if shooting else maxf(0,aim_time-dt)
 	var previous_yaw := rotation.y
 	rotation.y -= controls.look.x * 0.005
 	if stance == 2 and previous_yaw != rotation.y and not fits(collider.shape,shape.height):
@@ -122,9 +132,9 @@ func _physics_process(dt: float) -> void:
 		controls.poses.clear()
 		var stick: Vector2 = controls.movement()
 		# Turn the visible body independently of camera yaw. Keep the long crawl box aligned.
-		if stick.length_squared() > 0.01:
+		if aim_time>0 or stick.length_squared() > 0.01:
 			var old_heading := model.rotation.y
-			model.rotation.y = rotate_toward(old_heading,atan2(-stick.x,-stick.y),dt*10.0)
+			model.rotation.y = 0.0 if aim_time>0 else rotate_toward(old_heading,atan2(-stick.x,-stick.y),dt*10.0)
 			if stance == 2 and model.rotation.y != old_heading:
 				if not fits(collider.shape,shape.height):
 					model.rotation.y = old_heading
@@ -160,6 +170,8 @@ func _physics_process(dt: float) -> void:
 	lean = move_toward(lean,offset.x,dt*3)
 	var reach := sin(PI*climb_time/0.34) if climbing else 0.0
 	var ground := model.global_basis.transposed()*get_floor_normal() if is_on_floor() else Vector3.UP
+	actor.aim_weight = minf(1,aim_time*10)
+	actor.aim_pitch = pitch
 	actor.animate(dt,travel,stance,lean,is_on_floor(),reach,ground)
 	camera.rotation.x = pitch
 	# Stance changes leave the horizon fixed. Only overhead geometry lowers the camera.
@@ -169,6 +181,11 @@ func _physics_process(dt: float) -> void:
 	var anchor := pivot + shoulder
 	camera.position = anchor + safe_offset(anchor,camera.basis.z*3.25,0.16)
 	model.visible = camera.position.distance_to(anchor)>0.65
+	if shooting and not climbing:
+		var wrist := actor.global_transform*actor.get_bone_global_pose(actor.RIGHT_HAND)
+		cooldown = SHOT_INTERVAL
+		pistol.shoot(camera,get_rid(),wrist*Vector3(-0.025,-0.263,-0.082))
+		actor.kick = 1.0
 
 func safe_offset(origin: Vector3, motion: Vector3, radius: float) -> Vector3:
 	if motion.is_zero_approx():

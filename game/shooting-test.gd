@@ -1,0 +1,96 @@
+extends SceneTree
+
+var scene := preload("res://practice.gd").new()
+var hits: Array[Dictionary] = []
+var failed := false
+var camera: Camera3D
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(condition: bool, label: String) -> void:
+	print("PASS " if condition else "FAIL ",label)
+	failed = failed or not condition
+
+func record(hit: Dictionary) -> void:
+	hits.append(hit)
+	if not hit.is_empty():
+		check(camera.unproject_position(hit.position).distance_to(scene.controls.size/2)<0.1,"hit projects to center dot")
+		check(hit.collider!=scene.player,"ignore self")
+
+func run() -> void:
+	root.add_child(scene)
+	var ui := scene.controls
+	var p := scene.player
+	camera = p.camera
+	p.pistol.fired.connect(record)
+	for i in 15: await physics_frame
+	var button: Vector2 = ui.buttons.Fire
+	check(button.x<ui.size.x*0.5 and button.y<ui.size.y*0.25,"top left fire")
+	ui.touch(3,button,true)
+	await physics_frame
+	check(hits.size()==1 and not hits[0].is_empty(),"first solid surface")
+	check(p.pistol.flash.visible and p.pistol.tracer.visible and p.pistol.impact.visible,"shot effects")
+	check(camera.unproject_position(p.pistol.impact.position).distance_to(ui.size/2)<0.1,"impact flash on crosshair")
+	ui.touch(3,button,false)
+	if DisplayServer.get_name()!="headless":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://pistol-shot.png")
+	for i in 15: await physics_frame
+	check(hits.size()==1 and not p.pistol.flash.visible,"single shot and effects clear")
+	ui.touch(0,ui.pad-Vector2(0,50),true)
+	ui.touch(1,ui.size/2,true)
+	for key in ["L","R"]:
+		ui.touch(2,ui.buttons[key],true)
+		ui.drag(1,ui.size/2,Vector2(45,8))
+		for i in 10: await physics_frame
+		ui.touch(3,button,true)
+		await physics_frame
+		check(ui.fingers.size()==4 and p.velocity.length()>0.5 and absf(p.lean)>0.1 and not hits.back().is_empty(),"moving fire with look and "+key)
+		ui.touch(3,button,false)
+		ui.touch(2,ui.buttons[key],false)
+	check(hits.size()==3,"three shots")
+	ui.touch(3,button,true)
+	ui.clear_input()
+	await physics_frame
+	check(hits.size()==3,"pause clears queued fire")
+	for i in 12: await physics_frame
+	p.pitch=0.64
+	ui.touch(3,button,true)
+	ui.touch(3,button,false)
+	await physics_frame
+	check(hits.size()==4 and hits.back().is_empty(),"sky miss")
+	check(not p.pistol.impact.visible,"no impact on sky")
+	p.pitch = -0.28
+	for i in 12: await physics_frame
+	var start := hits.size()
+	ui.touch(3,button,true)
+	for i in 60:
+		if i==25: ui.look = Vector2(90,0)
+		await physics_frame
+	ui.touch(3,button,false)
+	check(hits.size()==start+6,"six shots in one second")
+	check(not hits[start].is_empty() and not hits.back().is_empty() and hits[start].position.distance_to(hits.back().position)>0.5,"held fire follows camera")
+	for i in 14: await physics_frame
+	check(hits.size()==start+6 and not p.pistol.impact.visible,"release stops repeat and clears sparks")
+	for i in 2:
+		ui.touch(3,button,true)
+		ui.touch(3,button,false)
+		await physics_frame
+	check(hits.size()==start+7,"rapid taps respect cooldown")
+	for i in 10: await physics_frame
+	check(hits.size()==start+8,"buffered tap fires once")
+	ui.touch(3,button,true)
+	for i in 110: await physics_frame
+	ui.clear_input()
+	var stopped := hits.size()
+	for i in 14: await physics_frame
+	check(hits.size()==stopped,"focus loss stops held fire")
+	check(stopped>16 and p.pistol.marks.visible_instance_count==16 and p.pistol.next_mark==(stopped-1)%16,"bounded impact pool")
+	p.pistol.sound.stop()
+	scene.queue_free()
+	# Let the audio thread release queued playback before exiting fixed-frame tests.
+	await process_frame
+	OS.delay_msec(100)
+	await process_frame
+	quit(1 if failed else 0)

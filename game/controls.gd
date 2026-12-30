@@ -1,5 +1,6 @@
 extends Control
 
+const SIGHTS := preload("res://sights.svg")
 const ICONS := preload("res://actions.svg")
 const ICON_SLOT := {"Crouch":0,"L":1,"R":2,"Jump":3,"Prone":4,"Stand":5}
 
@@ -8,6 +9,14 @@ var fingers := {}
 var stick := Vector2.ZERO
 var look := Vector2.ZERO
 var jump := false
+# Retain a quick press until the next eligible physics tick.
+var fire := false
+var key_fire := false
+var mouse_fire := false
+
+func trigger_down() -> bool:
+	return key_fire or mouse_fire or fingers.find_key("Fire") != null
+
 const STANCES := ["Stand", "Crouch", "Prone"]
 # Centers and radii in the supplied 1600 x 702 landscape layout.
 const LAYOUT := {
@@ -39,6 +48,12 @@ func layout() -> void:
 		var ref: Vector3 = LAYOUT[key]
 		buttons[key] = Vector2(size.x * ref.x / 1600, size.y * ref.y / 702)
 		radii[key] = ref.z * unit
+	var radius := 82.0*unit
+	var scale_x := get_viewport().get_screen_transform().get_scale().x
+	var inches := 2.0*DisplayServer.screen_get_dpi()/maxf(0.01,scale_x)
+	radii["Fire"] = radius
+	var left := minf(size.x*0.45,228.0+radius)
+	buttons["Fire"] = Vector2(clampf(inches,left,size.x*0.45),radius+18*unit)
 	queue_redraw()
 
 func movement() -> Vector2:
@@ -64,7 +79,9 @@ func touch(id: int, point: Vector2, pressed: bool) -> void:
 	for key in buttons:
 		if point.distance_to(buttons[key]) <= radii[key]:
 			fingers[id] = key
-			if key == "Jump":
+			if key == "Fire":
+				fire = true
+			elif key == "Jump":
 				jump = true
 			elif key in STANCES:
 				poses.append(STANCES.find(key))
@@ -93,8 +110,14 @@ func _input(event: InputEvent) -> void:
 		drag(event.index,event.position,event.relative)
 	elif event is InputEventMouseButton and event.device != -1 and event.button_index == MOUSE_BUTTON_LEFT:
 		touch(-2,event.position,event.pressed)
+	elif event is InputEventMouseButton and event.device != -1 and event.button_index == MOUSE_BUTTON_RIGHT:
+		mouse_fire = event.pressed
+		fire = fire or event.pressed
 	elif event is InputEventMouseMotion and event.device != -1:
 		drag(-2,event.position,event.relative)
+	elif event is InputEventKey and event.keycode == KEY_F and not event.echo:
+		key_fire = event.pressed
+		fire = fire or event.pressed
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE: jump = true
@@ -111,13 +134,16 @@ func clear_input() -> void:
 	stick = Vector2.ZERO
 	look = Vector2.ZERO
 	jump = false
+	fire = false
+	key_fire = false
+	mouse_fire = false
 	poses.clear()
 
 var previous_display := []
 func _process(_dt: float) -> void:
 	if not player:
 		return
-	var display := [stick, fingers.values(), player.stance, player.climbing,
+	var display := [stick, fingers.values(), trigger_down(), player.stance, player.climbing,
 		player.is_on_floor(), movement().length_squared()>0, running()]
 	if display != previous_display:
 		previous_display = display
@@ -157,10 +183,21 @@ func _draw() -> void:
 		draw_circle(pos,r,Color("112437a0" if active else "10203169"),true,-1,true)
 		draw_circle(pos,r,mint if active else Color("ffffff84"),false,2.5 if active else 1.3,true)
 	# Submit all six tinted silhouettes together from the same texture.
-	for key in buttons:
+	for key in ICON_SLOT:
 		var r: float = radii[key]
 		var active: bool = fingers.find_key(key) != null or key == STANCES[player.stance]
 		var dst := Rect2(buttons[key]-Vector2.ONE*r,Vector2.ONE*(2*r))
 		draw_texture_rect_region(ICONS,dst,Rect2(192*ICON_SLOT[key],0,192,192),mint if active else Color("ffffffed"))
-	draw_circle(size/2,3,Color("142739"),false,2,true)
-	draw_circle(size/2,2,Color.WHITE)
+	var hot := trigger_down()
+	var center: Vector2 = buttons.Fire
+	var radius: float = radii.Fire
+	reticle(center+Vector2.UP*radius*0.13,radius*0.44,mint if hot else Color.WHITE)
+	label(center+Vector2.DOWN*radius*0.55,"FIRE",maxi(11,roundi(radius*0.27)),mint if hot else Color.WHITE)
+	reticle(size/2,clampf(size.y*0.017,8,14),Color.WHITE,true)
+
+# Four round-ended strokes and a separated center dot. A fine outline
+# keeps the black reticle legible against dark surfaces.
+func reticle(center: Vector2, extent: float, ink: Color, outline := false) -> void:
+	var half := extent*1.125
+	var dst := Rect2(center-Vector2.ONE*half,Vector2.ONE*half*2)
+	draw_texture_rect_region(SIGHTS,dst,Rect2(144 if outline else 0,0,144,144),ink)

@@ -26,6 +26,9 @@ var gait := 0.0
 var cycle := 0.0
 var breath := 0.0
 var impact := 0.0
+var aim_weight := 0.0
+var aim_pitch := 0.0
+var kick := 0.0
 var airborne := 0.0
 var slope := Vector3.UP
 
@@ -213,6 +216,7 @@ func animate(dt: float, speed: float, stance: int, lean: float, grounded: bool, 
 		bend(leg+1,lerpf(knee,-0.16-lift*0.34,crawl))
 		bend(leg+2,lerpf(atan2(slope.z,slope.y)-thigh-knee-0.39*lift,-0.9,crawl),0,-atan2(slope.x,slope.y))
 	hold_pistol(run,reach,swing)
+	kick = maxf(0.0,kick-dt*9.0)
 
 # The sidearm shares the character surface. Model it in forward-facing space
 # relative to the right wrist and transform into the hand's bind frame once.
@@ -263,9 +267,13 @@ func pistol() -> void:
 # bend directions so neither hand slides along the grip during a stride.
 func hold_pistol(run: float, reach: float, swing: float) -> void:
 	var chest := get_bone_global_pose(SPINE).basis
-	var orientation := Basis.from_euler(Vector3(-0.21*run-0.32*reach,0.024*swing,0))
+	var elevation := lerpf(-0.21*run-0.32*reach,aim_pitch,aim_weight)
+	var orientation := Basis.from_euler(Vector3(elevation+kick*0.19,0.024*swing*(1-aim_weight),0))
 	var grip := Vector3(0.135,0.016-0.073*run-0.06*reach+0.048*crawl,-0.421+0.065*run+0.08*reach)
 	grip.x += 0.013*swing
+	grip = grip.lerp(Vector3(0.11,0.01+0.065*crawl,-0.40).rotated(Vector3.RIGHT,aim_pitch*0.58),aim_weight)
+	grip += Vector3(0,0.019,0.048)*kick
+
 	for i in 2:
 		var arm := ARM+3*i
 		var side := 2*i-1

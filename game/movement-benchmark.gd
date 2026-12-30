@@ -11,6 +11,8 @@ func run() -> void:
 	for i in 90:
 		await physics_frame
 	print("Viewport ",root.size)
+	if "--fire" in OS.get_cmdline_user_args():
+		scene.controls.touch(3,scene.controls.buttons.Fire,true)
 	for sample in 3:
 		var start := Time.get_ticks_usec()
 		var frame := Engine.get_frames_drawn()
@@ -23,4 +25,9 @@ func run() -> void:
 			primitives += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var fps := (Engine.get_frames_drawn()-frame)*1000000.0/(Time.get_ticks_usec()-start)
 		print("Sample %d  %.1f FPS  %.1f calls  %.1f primitives" % [sample+1,fps,calls/240.0,primitives/240.0])
+	scene.controls.clear_input()
+	scene.player.pistol.sound.stop()
+	scene.queue_free()
+	await process_frame
+	await create_timer(0.2).timeout
 	quit()
