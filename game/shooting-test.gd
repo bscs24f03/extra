@@ -27,7 +27,10 @@ func run() -> void:
 	for i in 15: await physics_frame
 	var button: Vector2 = ui.buttons.Fire
 	check(button.x<ui.size.x*0.5 and button.y<ui.size.y*0.25,"top left fire")
-	ui.touch(3,button,true)
+	check(is_equal_approx(ui.radii.Fire,ui.pad_radius),"fire matches joystick size")
+	check(is_equal_approx(button.x,ui.pad.x),"fire above joystick")
+	check(button.y>ui.pad_radius and button.y-ui.pad_radius<ui.pad_radius*0.15,"fire clears top edge")
+	ui.touch(3,button+Vector2.RIGHT*ui.pad_radius*0.95,true)
 	await physics_frame
 	check(hits.size()==1 and not hits[0].is_empty(),"first solid surface")
 	check(p.pistol.flash.visible and p.pistol.tracer.visible and p.pistol.impact.visible,"shot effects")

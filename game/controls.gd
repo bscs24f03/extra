@@ -48,12 +48,8 @@ func layout() -> void:
 		var ref: Vector3 = LAYOUT[key]
 		buttons[key] = Vector2(size.x * ref.x / 1600, size.y * ref.y / 702)
 		radii[key] = ref.z * unit
-	var radius := 82.0*unit
-	var scale_x := get_viewport().get_screen_transform().get_scale().x
-	var inches := 2.0*DisplayServer.screen_get_dpi()/maxf(0.01,scale_x)
-	radii["Fire"] = radius
-	var left := minf(size.x*0.45,228.0+radius)
-	buttons["Fire"] = Vector2(clampf(inches,left,size.x*0.45),radius+18*unit)
+	radii["Fire"] = pad_radius
+	buttons["Fire"] = Vector2(pad.x,pad_radius+12*unit)
 	queue_redraw()
 
 func movement() -> Vector2:
@@ -158,6 +154,9 @@ func _draw() -> void:
 	var dark := Color("112437ba")
 	var mint := Color("72f4dc")
 	var border := Color("efffffa0")
+	# Keep the status label clear of Fire on narrower screens.
+	var panel_scale := minf(1.0,(pad.x-pad_radius)/230.0)
+	draw_set_transform(Vector2.ZERO,0,Vector2.ONE*panel_scale)
 	draw_rect(Rect2(24,22,196,53),dark)
 	draw_rect(Rect2(24,22,4,53),mint)
 	label(Vector2(122,38),"SOLO   /   FOUNDRY",15)
@@ -169,6 +168,7 @@ func _draw() -> void:
 	elif player.stance == 0 and movement().length()>0:
 		state = "Running" if running() else "Walking"
 	label(Vector2(122,60),state,14,mint)
+	draw_set_transform(Vector2.ZERO)
 	draw_circle(pad,pad_radius,Color("10203155"),true,-1,true)
 	draw_circle(pad,pad_radius,border,false,1.6,true)
 	var knob := pad + stick * pad_radius * 0.72
