@@ -4,6 +4,7 @@ const Runner = preload("res://runner.gd")
 const Controls = preload("res://controls.gd")
 var player := Runner.new()
 var controls := Controls.new()
+var minimap := preload("res://minimap.gd").new()
 const RUST := "ce572a"
 const GOLD := "f2a339"
 const STEEL := "344256"
@@ -62,6 +63,8 @@ func _ready() -> void:
 	add_child(player)
 	player.position = Vector3(0, 0.05, 12)
 	controls.player = player
+	controls.add_child(minimap)
+	minimap.configure(player,structure,crates)
 
 func floor_verified() -> bool:
 	return player.is_on_floor()

@@ -149,6 +149,9 @@ func _physics_process(dt: float) -> void:
 			# From prone every stance button requests standing.
 			set_pose(0 if stance == 2 or requested == stance else requested)
 		controls.poses.clear()
+		# Cancel if crouching, prone, or blocked from standing under cover.
+		if stance != 0:
+			controls.auto_run = false
 		var stick: Vector2 = controls.movement()
 		# Turn the visible body independently of camera yaw. Keep the long crawl box aligned.
 		var lateral := absf(stick.x)
@@ -207,7 +210,7 @@ func _physics_process(dt: float) -> void:
 		ammo -= 1
 		if ammo == 0:
 			reload_left = RELOAD_TIME
-		pistol.shoot(camera,get_rid(),wrist*Vector3(-0.025,-0.263,-0.082))
+		pistol.shoot(camera,self,wrist*Vector3(-0.025,-0.263,-0.082))
 		actor.kick = 1.0
 
 func safe_offset(origin: Vector3, motion: Vector3, radius: float) -> Vector3:

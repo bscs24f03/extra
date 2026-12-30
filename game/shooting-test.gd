@@ -4,6 +4,7 @@ var scene := preload("res://practice.gd").new()
 var hits: Array[Dictionary] = []
 var failed := false
 var camera: Camera3D
+var testing_cover := false
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -14,7 +15,7 @@ func check(condition: bool, label: String) -> void:
 
 func record(hit: Dictionary) -> void:
 	hits.append(hit)
-	if not hit.is_empty():
+	if not testing_cover and not hit.is_empty():
 		check(camera.unproject_position(hit.position).distance_to(scene.controls.size/2)<0.1,"hit projects to center dot")
 		check(hit.collider!=scene.player,"ignore self")
 
@@ -116,6 +117,27 @@ func run() -> void:
 	check(p.health==0,"health lower bound")
 	p.health = 120
 	check(p.health==100,"health upper bound")
+	testing_cover = true
+	p.position = Vector3(4,0.02,11)
+	p.pitch = -0.06
+	p.rotation.y = 0
+	for i in 20: await physics_frame
+	for pose in [1,2,0]:
+		p.set_pose(pose)
+		for i in 24: await physics_frame
+		ui.touch(3,button,true)
+		await physics_frame
+		ui.touch(3,button,false)
+		var point: Vector3 = hits.back().get("position",Vector3.ZERO)
+		check(not hits.back().is_empty() and (point.z<7 if pose==0 else absf(point.z-9.8)<0.01),"crate blocks low shots only, pose "+str(pose))
+	p.position = Vector3(4,0.02,10.2)
+	for i in 6: await physics_frame
+	p.set_pose(1)
+	for i in 24: await physics_frame
+	ui.touch(3,button,true)
+	await physics_frame
+	ui.touch(3,button,false)
+	check(p.stance==1 and not hits.back().is_empty() and absf(hits.back().position.z-9.8)<0.01 and p.pistol.flash.position.z>9.8,"barrel inside crate stops on front face")
 	p.pistol.sound.stop()
 	scene.queue_free()
 	# Let the audio thread release queued playback before exiting fixed-frame tests.

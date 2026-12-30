@@ -85,15 +85,38 @@ func report() -> AudioStreamWAV:
 	clip.data = data
 	return clip
 
-func shoot(camera: Camera3D, shooter: RID, muzzle: Vector3) -> void:
-	# Resolve the visible target first. The muzzle only starts the visual trail.
+func shoot(camera: Camera3D, shooter: CharacterBody3D, muzzle: Vector3) -> void:
+	# Resolve the visible target first. Only a clear barrel path can reach it.
 	var center := camera.get_viewport().get_visible_rect().get_center()
 	var origin := camera.project_ray_origin(center)
 	var end := origin+camera.project_ray_normal(center)*100
 	query.from = origin
 	query.to = end
-	query.exclude = [shooter]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	query.exclude = [shooter.get_rid()]
+	var space := get_world_3d().direct_space_state
+	var target := space.intersect_ray(query)
+	if not target.is_empty():
+		end = target.position
+
+	# The animated barrel may already stick through a thin wall. Check
+	# from inside the player to the muzzle before tracing the shot.
+	var start := shooter.global_position
+	start.y = muzzle.y
+	query.from = start
+	query.to = muzzle
+	var hit := space.intersect_ray(query)
+	if not hit.is_empty():
+		muzzle = hit.position + hit.normal*0.015
+	elif (end-muzzle).dot(-camera.global_basis.z) > 0.0:
+		query.from = muzzle
+		query.to = end + (end-muzzle).normalized()*0.002
+		hit = space.intersect_ray(query)
+	else:
+		# A camera target behind the barrel cannot bend the shot backwards.
+		end = muzzle-camera.global_basis.z*100.0
+		query.from = muzzle
+		query.to = end
+		hit = space.intersect_ray(query)
 	impact.visible = not hit.is_empty()
 	if impact.visible:
 		end = hit.position

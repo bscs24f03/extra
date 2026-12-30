@@ -6,6 +6,7 @@ const ICON_SLOT := {"Crouch":0,"Jump":3,"Prone":4,"Stand":5}
 
 var player: CharacterBody3D
 var fingers := {}
+var auto_run := false
 var stick := Vector2.ZERO
 var look := Vector2.ZERO
 var jump := false
@@ -48,6 +49,8 @@ func layout() -> void:
 		var ref: Vector3 = LAYOUT[key]
 		buttons[key] = Vector2(size.x * ref.x / 1600, size.y * ref.y / 702)
 		radii[key] = ref.z * unit
+	radii["Run"] = 58*unit
+	buttons["Run"] = pad + Vector2.UP*200*unit
 	radii["Fire"] = pad_radius
 	buttons["Fire"] = Vector2(pad.x,pad_radius+12*unit)
 	queue_redraw()
@@ -55,10 +58,12 @@ func layout() -> void:
 func movement() -> Vector2:
 	var keys := Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),
 		int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
+	if auto_run:
+		return Vector2.UP
 	return keys.normalized() if not keys.is_zero_approx() else stick
 
 func running() -> bool:
-	return (stick.length()>0.86 or Input.is_key_pressed(KEY_SHIFT))
+	return (auto_run or stick.length()>0.86 or Input.is_key_pressed(KEY_SHIFT))
 
 func touch(id: int, point: Vector2, pressed: bool) -> void:
 	if not pressed:
@@ -74,6 +79,10 @@ func touch(id: int, point: Vector2, pressed: bool) -> void:
 			fingers[id] = key
 			if key == "Fire":
 				fire = true
+			elif key == "Run":
+				auto_run = not auto_run and not fingers.values().has("move")
+				if auto_run and player.stance != 0:
+					poses.append(0)
 			elif key == "Reload":
 				reload_requested = true
 			elif key == "Jump":
@@ -84,6 +93,7 @@ func touch(id: int, point: Vector2, pressed: bool) -> void:
 	if point.distance_to(pad) <= pad_radius * 1.15:
 		if fingers.values().has("move"):
 			return
+		auto_run = false
 		fingers[id] = "move"
 		drag(id,point,Vector2.ZERO)
 	elif point.x >= size.x*0.5 and not fingers.values().has("look"):
@@ -115,6 +125,7 @@ func _input(event: InputEvent) -> void:
 		fire = fire or event.pressed
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_W, KEY_A, KEY_S, KEY_D: auto_run = false
 			KEY_R: reload_requested = true
 			KEY_SPACE: jump = true
 			KEY_C: poses.append(1)
@@ -126,6 +137,7 @@ func _notification(what: int) -> void:
 		clear_input()
 
 func clear_input() -> void:
+	auto_run = false
 	fingers.clear()
 	stick = Vector2.ZERO
 	look = Vector2.ZERO
@@ -140,7 +152,7 @@ var previous_display := []
 func _process(_dt: float) -> void:
 	if not player:
 		return
-	var display := [stick, fingers.values(), trigger_down(), player.stance, player.climbing,
+	var display := [auto_run, stick, fingers.values(), trigger_down(), player.stance, player.climbing,
 		player.is_on_floor(), movement().length_squared()>0, running(),
 		player.ammo, player.health, roundi(player.reload_left*60)]
 	if display != previous_display:
@@ -182,6 +194,8 @@ func _draw() -> void:
 		var pos: Vector2 = buttons[key]
 		var r: float = radii[key]
 		var active: bool = fingers.find_key(key) != null or key == STANCES[player.stance]
+		if key == "Run":
+			active = auto_run
 		draw_circle(pos,r,Color("112437a0" if active else "10203169"),true,-1,true)
 		draw_circle(pos,r,mint if active else Color("ffffff84"),false,2.5 if active else 1.3,true)
 	# Submit the tinted silhouettes together from the same texture.
@@ -190,6 +204,15 @@ func _draw() -> void:
 		var active: bool = fingers.find_key(key) != null or key == STANCES[player.stance]
 		var dst := Rect2(buttons[key]-Vector2.ONE*r,Vector2.ONE*(2*r))
 		draw_texture_rect_region(ICONS,dst,Rect2(192*ICON_SLOT[key],0,192,192),mint if active else Color("ffffffed"))
+	var run_color := mint if auto_run else Color.WHITE
+	draw_set_transform(buttons.Run,0,Vector2.ONE*(pad_radius/100.0))
+	if auto_run:
+		draw_rect(Rect2(-14,-28,28,28),mint)
+	else:
+		for y in [-28,-12]:
+			draw_polyline([Vector2(-19,y+14),Vector2(0,y),Vector2(19,y+14)],run_color,6,true)
+	label(Vector2(0,24),"STOP" if auto_run else "RUN",20,run_color)
+	draw_set_transform(Vector2.ZERO)
 	draw_status(dark,mint)
 	var hot := trigger_down()
 	var center: Vector2 = buttons.Fire
