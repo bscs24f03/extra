@@ -1,6 +1,6 @@
 # Mini Battle
 
-**Solo practice · 0.5.7-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Tap Fire for a single shot or hold it for six shots per second. Each shot follows the current crosshair and produces a brief burst of sparks on contact. The first solid surface under the center dot takes the hit. Practice ammunition is unlimited.
+**Solo practice · 0.5.8-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Tap Fire for a single shot or hold it for six shots per second. Each shot follows the current crosshair and produces a brief burst of sparks on contact. The first solid surface under the center dot takes the hit. Each magazine holds 40 rounds with unlimited practice reserves. Empty magazines reload automatically in 1.8 seconds. Holding Fire resumes shooting after the reload. The bottom bar shows health out of 100.
 
 The player uses an original 15-joint human rig. Foot placement follows the floor normal, the stride responds to travel speed and the knees flex on landing. Ground movement uses a single acceleration limit in every direction. Air steering is weaker.
 
@@ -13,6 +13,7 @@ From the project root run `~/.local/bin/godot-4.5.1 --path game` or open Mini Ba
 | Action | Android | Desktop |
 | --- | --- | --- |
 | Fire pistol | Tap or hold the upper-left FIRE button | F, right mouse button or FIRE |
+| Reload | Tap the circular arrow left of Crouch | R |
 | Walk / run | Drag the left stick partway / to its edge | WASD / hold Shift |
 | Turn and look | Swipe the open right side | Drag with left mouse button |
 | Jump | Tap Jump while standing | Space |

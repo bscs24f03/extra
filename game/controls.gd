@@ -9,6 +9,7 @@ var fingers := {}
 var stick := Vector2.ZERO
 var look := Vector2.ZERO
 var jump := false
+var reload_requested := false
 # Retain a quick press until the next eligible physics tick.
 var fire := false
 var key_fire := false
@@ -20,6 +21,7 @@ func trigger_down() -> bool:
 const STANCES := ["Stand", "Crouch", "Prone"]
 # Centers and radii in the supplied 1600 x 702 landscape layout.
 const LAYOUT := {
+	"Reload": Vector3(966, 609, 58),
 	"Crouch": Vector3(1170, 609, 78),
 	"Jump": Vector3(1340, 446, 82),
 	"Prone": Vector3(1340, 609, 53),
@@ -72,6 +74,8 @@ func touch(id: int, point: Vector2, pressed: bool) -> void:
 			fingers[id] = key
 			if key == "Fire":
 				fire = true
+			elif key == "Reload":
+				reload_requested = true
 			elif key == "Jump":
 				jump = true
 			elif key in STANCES:
@@ -111,6 +115,7 @@ func _input(event: InputEvent) -> void:
 		fire = fire or event.pressed
 	elif event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_R: reload_requested = true
 			KEY_SPACE: jump = true
 			KEY_C: poses.append(1)
 			KEY_Z: poses.append(2)
@@ -124,6 +129,7 @@ func clear_input() -> void:
 	fingers.clear()
 	stick = Vector2.ZERO
 	look = Vector2.ZERO
+	reload_requested = false
 	jump = false
 	fire = false
 	key_fire = false
@@ -135,7 +141,8 @@ func _process(_dt: float) -> void:
 	if not player:
 		return
 	var display := [stick, fingers.values(), trigger_down(), player.stance, player.climbing,
-		player.is_on_floor(), movement().length_squared()>0, running()]
+		player.is_on_floor(), movement().length_squared()>0, running(),
+		player.ammo, player.health, roundi(player.reload_left*60)]
 	if display != previous_display:
 		previous_display = display
 		queue_redraw()
@@ -177,12 +184,13 @@ func _draw() -> void:
 		var active: bool = fingers.find_key(key) != null or key == STANCES[player.stance]
 		draw_circle(pos,r,Color("112437a0" if active else "10203169"),true,-1,true)
 		draw_circle(pos,r,mint if active else Color("ffffff84"),false,2.5 if active else 1.3,true)
-	# Submit all six tinted silhouettes together from the same texture.
+	# Submit the tinted silhouettes together from the same texture.
 	for key in ICON_SLOT:
 		var r: float = radii[key]
 		var active: bool = fingers.find_key(key) != null or key == STANCES[player.stance]
 		var dst := Rect2(buttons[key]-Vector2.ONE*r,Vector2.ONE*(2*r))
 		draw_texture_rect_region(ICONS,dst,Rect2(192*ICON_SLOT[key],0,192,192),mint if active else Color("ffffffed"))
+	draw_status(dark,mint)
 	var hot := trigger_down()
 	var center: Vector2 = buttons.Fire
 	var radius: float = radii.Fire
@@ -196,3 +204,31 @@ func reticle(center: Vector2, extent: float, ink: Color, outline := false) -> vo
 	var half := extent*1.125
 	var dst := Rect2(center-Vector2.ONE*half,Vector2.ONE*half*2)
 	draw_texture_rect_region(SIGHTS,dst,Rect2(144 if outline else 0,0,144,144),ink)
+
+func draw_status(dark: Color, mint: Color) -> void:
+	var unit := pad_radius/100.0
+	var loading: bool = player.reload_left > 0.0
+	var tint := mint if loading or fingers.find_key("Reload") != null else Color.WHITE
+	draw_set_transform(buttons.Reload,0,Vector2.ONE*unit)
+	draw_arc(Vector2(0,-10),21,-PI*0.25,PI*1.45,32,tint,5,true)
+	draw_colored_polygon([Vector2(6,-31),Vector2(19,-21),Vector2(21,-38)],tint)
+	label(Vector2(0,27),"%.1fs" % player.reload_left if loading else "RELOAD",17,tint)
+	if loading:
+		var progress: float = 1.0-player.reload_left/player.RELOAD_TIME
+		draw_arc(Vector2.ZERO,54,-PI/2,-PI/2+TAU*progress,48,mint,5,true)
+
+	draw_set_transform(Vector2(size.x/2,size.y-24*unit),0,Vector2.ONE*unit)
+	draw_rect(Rect2(-74,-69,148,48),dark)
+	var low: bool = player.ammo <= 8
+	label(Vector2(-26,-45),str(player.ammo),32,Color("ffad68") if low else Color.WHITE)
+	label(Vector2(25,-44),"/  %d" % player.MAGAZINE,19)
+	if loading:
+		draw_rect(Rect2(-74,-24,148*(1.0-player.reload_left/player.RELOAD_TIME),3),mint)
+	var fraction: float = float(player.health)/player.MAX_HEALTH
+	draw_rect(Rect2(-210,-12,420,24),dark)
+	var fill := Color("ff6259") if fraction <= 0.25 else Color("f7f7eb")
+	draw_rect(Rect2(-207,-9,414*fraction,18),fill)
+	for x in [-103.5,0.0,103.5]:
+		draw_line(Vector2(x,-9),Vector2(x,9),Color("11243765"),2)
+	label(Vector2(-181,0),"HP",14,dark if fraction >= 0.12 else Color.WHITE)
+	draw_set_transform(Vector2.ZERO)

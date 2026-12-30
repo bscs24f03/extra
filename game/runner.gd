@@ -10,6 +10,14 @@ var actor := preload("res://operator.gd").new()
 var sweeps := {}
 var pistol := preload("res://pistol.gd").new()
 const SHOT_INTERVAL := 1.0/6.0
+const MAGAZINE := 40
+const RELOAD_TIME := 1.8
+const MAX_HEALTH := 100
+var health := MAX_HEALTH:
+	set(value):
+		health = clampi(value,0,MAX_HEALTH)
+var ammo := MAGAZINE
+var reload_left := 0.0
 var cooldown := 0.0
 var aim_time := 0.0
 var camera := Camera3D.new()
@@ -112,7 +120,17 @@ func advance_climb(dt: float) -> void:
 
 func _physics_process(dt: float) -> void:
 	cooldown = maxf(0.0,cooldown-dt)
-	var shooting: bool = not climbing and cooldown<0.00001 and (controls.fire or controls.trigger_down())
+	if controls.reload_requested and ammo < MAGAZINE and reload_left == 0.0:
+		reload_left = RELOAD_TIME
+	controls.reload_requested = false
+	if reload_left > 0.0:
+		# Discard taps during reload. A held trigger is sampled again on completion.
+		controls.fire = false
+		reload_left = maxf(0.0,reload_left-dt)
+		if reload_left < 0.00001:
+			reload_left = 0.0
+			ammo = MAGAZINE
+	var shooting: bool = not climbing and reload_left == 0.0 and ammo > 0 and cooldown<0.00001 and (controls.fire or controls.trigger_down())
 	if shooting or climbing:
 		controls.fire = false
 	aim_time = 0.28 if shooting else maxf(0,aim_time-dt)
@@ -186,6 +204,9 @@ func _physics_process(dt: float) -> void:
 	if shooting and not climbing:
 		var wrist := actor.global_transform*actor.get_bone_global_pose(actor.RIGHT_HAND)
 		cooldown = SHOT_INTERVAL
+		ammo -= 1
+		if ammo == 0:
+			reload_left = RELOAD_TIME
 		pistol.shoot(camera,get_rid(),wrist*Vector3(-0.025,-0.263,-0.082))
 		actor.kick = 1.0
 

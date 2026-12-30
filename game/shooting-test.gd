@@ -88,6 +88,34 @@ func run() -> void:
 	for i in 14: await physics_frame
 	check(hits.size()==stopped,"focus loss stops held fire")
 	check(stopped>16 and p.pistol.marks.visible_instance_count==16 and p.pistol.next_mark==(stopped-1)%16,"bounded impact pool")
+	check(p.ammo==40-stopped,"one round per shot")
+	check(ui.buttons.Reload.x+ui.radii.Reload+ui.pad_radius*0.5 < ui.buttons.Crouch.x-ui.radii.Crouch,"gap between reload and crouch")
+	ui.touch(4,ui.buttons.Reload,true)
+	ui.touch(4,ui.buttons.Reload,false)
+	await physics_frame
+	check(p.reload_left>0 and p.stance==0,"manual reload without crouching")
+	for i in 50: await physics_frame
+	ui.touch(4,ui.buttons.Reload,true)
+	ui.touch(4,ui.buttons.Reload,false)
+	ui.touch(3,button,true)
+	ui.touch(3,button,false)
+	for i in 60: await physics_frame
+	check(p.ammo==40 and p.reload_left==0 and hits.size()==stopped,"reload ignores repeated requests and fire taps")
+	ui.touch(4,ui.buttons.Reload,true)
+	ui.touch(4,ui.buttons.Reload,false)
+	ui.touch(3,button,true)
+	for i in 391: await physics_frame
+	check(p.ammo==0 and hits.size()==stopped+40 and p.reload_left>0,"empty after 40 shots starts automatic reload")
+	for i in 105: await physics_frame
+	check(hits.size()==stopped+40,"no fire during reload")
+	for i in 5: await physics_frame
+	check(hits.size()==stopped+41 and p.ammo==39,"held trigger resumes after reload")
+	ui.clear_input()
+	check(p.health==100,"full health at spawn")
+	p.health = -5
+	check(p.health==0,"health lower bound")
+	p.health = 120
+	check(p.health==100,"health upper bound")
 	p.pistol.sound.stop()
 	scene.queue_free()
 	# Let the audio thread release queued playback before exiting fixed-frame tests.
