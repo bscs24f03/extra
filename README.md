@@ -1,6 +1,6 @@
 # Mini Battle
 
-**Solo practice · 0.5.5-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Tap Fire for a single shot or hold it for six shots per second. Each shot follows the current crosshair and produces a brief burst of sparks on contact. The first solid surface under the center dot takes the hit. Practice ammunition is unlimited.
+**Solo practice · 0.5.6-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Tap Fire for a single shot or hold it for six shots per second. Each shot follows the current crosshair and produces a brief burst of sparks on contact. The first solid surface under the center dot takes the hit. Practice ammunition is unlimited.
 
 The player uses an original 15-joint human rig. Foot placement follows the floor normal, the stride responds to travel speed and the knees flex on landing. Ground movement uses a single acceleration limit in every direction. Air steering is weaker.
 
@@ -29,9 +29,9 @@ Use four contacts together for movement, camera drag, a held peek and a stance o
 
 The standing figure always requests standing. A low ceiling blocks any change that would not fit.
 
-The Fire button uses the reported screen DPI to place its center about two inches from the left, bounded to keep it in the upper-left area. The crosshair selects the first solid surface along the camera ray. Shots leave up to 16 impact marks.
+The Fire button matches the joystick in size and sits directly above it near the top edge. The center dot is separated from the four crosshair arms. The crosshair selects the first solid surface along the camera ray. Shots leave up to 16 impact marks.
 
-![Pistol shooting in Foundry](docs/Shooting-055.png)
+![Pistol shooting in Foundry](docs/Shooting-056.png)
 
 ### Foundry routes
 
