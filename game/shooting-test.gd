@@ -43,15 +43,13 @@ func run() -> void:
 	check(hits.size()==1 and not p.pistol.flash.visible,"single shot and effects clear")
 	ui.touch(0,ui.pad-Vector2(0,50),true)
 	ui.touch(1,ui.size/2,true)
-	for key in ["L","R"]:
-		ui.touch(2,ui.buttons[key],true)
-		ui.drag(1,ui.size/2,Vector2(45,8))
+	for key in [-1,1]:
+		ui.drag(1,ui.size/2,Vector2(45*key,8))
 		for i in 10: await physics_frame
 		ui.touch(3,button,true)
 		await physics_frame
-		check(ui.fingers.size()==4 and p.velocity.length()>0.5 and absf(p.lean)>0.1 and not hits.back().is_empty(),"moving fire with look and "+key)
+		check(ui.fingers.size()==3 and p.velocity.length()>0.5 and not hits.back().is_empty(),"moving fire with look and "+str(key))
 		ui.touch(3,button,false)
-		ui.touch(2,ui.buttons[key],false)
 	check(hits.size()==3,"three shots")
 	ui.touch(3,button,true)
 	ui.clear_input()

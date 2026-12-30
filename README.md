@@ -1,6 +1,6 @@
 # Mini Battle
 
-**Solo practice · 0.5.6-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Tap Fire for a single shot or hold it for six shots per second. Each shot follows the current crosshair and produces a brief burst of sparks on contact. The first solid surface under the center dot takes the hit. Practice ammunition is unlimited.
+**Solo practice · 0.5.7-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Tap Fire for a single shot or hold it for six shots per second. Each shot follows the current crosshair and produces a brief burst of sparks on contact. The first solid surface under the center dot takes the hit. Practice ammunition is unlimited.
 
 The player uses an original 15-joint human rig. Foot placement follows the floor normal, the stride responds to travel speed and the knees flex on landing. Ground movement uses a single acceleration limit in every direction. Air steering is weaker.
 
@@ -17,9 +17,8 @@ From the project root run `~/.local/bin/godot-4.5.1 --path game` or open Mini Ba
 | Turn and look | Swipe the open right side | Drag with left mouse button |
 | Jump | Tap Jump while standing | Space |
 | Crouch / prone / stand | Tap the stance icon | C / Z / X |
-| Peek | Hold either lean icon and drag it to look around | Hold Q or E |
 
-Use four contacts together for movement, camera drag, a held peek and a stance or jump. Each contact keeps its original action until release. Holding Peek caps sprint speed at walking speed (2.9 m/s). Release to accelerate back to 5.8 m/s with full stick input. Crouch sits below the peek buttons, with Prone to its right and Jump above Prone. The body turns toward movement independently of the camera. The camera stays level across stances unless blocked by geometry.
+Move, look, fire and change stance together. Each finger keeps its action until release. Only a drag starting on the open right half rotates the shoulder camera. Backpedaling and diagonal movement keep the character facing forward. A sharp sideways push turns the body independently. Firing realigns the pistol with the crosshair.
 
 | Current stance | Jump | Crouch | Prone |
 | --- | --- | --- | --- |

@@ -13,7 +13,7 @@ const SHOT_INTERVAL := 1.0/6.0
 var cooldown := 0.0
 var aim_time := 0.0
 var camera := Camera3D.new()
-var pitch := -0.18
+var pitch := -0.11
 var lean := 0.0
 const MAX_CLIMB := 0.92
 var climbing := false
@@ -27,11 +27,12 @@ func _ready() -> void:
 	collider.shape = shape
 	add_child(collider)
 	collider.position.y = shape.height / 2
+	camera.fov = 65.0
 	add_child(camera)
 	add_child(pistol)
 	add_child(model)
 	model.add_child(actor)
-	for radius in [0.22,0.19,0.15,0.16]:
+	for radius in [0.19,0.15,0.16]:
 		var probe := SphereShape3D.new()
 		probe.radius = radius
 		var sweep := PhysicsShapeQueryParameters3D.new()
@@ -132,13 +133,16 @@ func _physics_process(dt: float) -> void:
 		controls.poses.clear()
 		var stick: Vector2 = controls.movement()
 		# Turn the visible body independently of camera yaw. Keep the long crawl box aligned.
-		if aim_time>0 or stick.length_squared() > 0.01:
-			var old_heading := model.rotation.y
-			model.rotation.y = 0.0 if aim_time>0 else rotate_toward(old_heading,atan2(-stick.x,-stick.y),dt*10.0)
-			if stance == 2 and model.rotation.y != old_heading:
-				if not fits(collider.shape,shape.height):
-					model.rotation.y = old_heading
-				collider.rotation.y = model.rotation.y
+		var lateral := absf(stick.x)
+		var turn := smoothstep(1.25,1.85,lateral/maxf(absf(stick.y),0.01))*smoothstep(0.16,0.45,lateral)
+		var heading := -signf(stick.x)*PI*0.5*turn
+		var old_heading := model.rotation.y
+		model.rotation.y = 0.0 if aim_time>0 else rotate_toward(old_heading,heading,dt*10.0)
+		if stance == 2 and model.rotation.y != old_heading:
+			if not fits(collider.shape,shape.height):
+				model.rotation.y = old_heading
+			collider.rotation.y = model.rotation.y
+		lean = move_toward(lean,0.0 if aim_time>0 else stick.x*(1.0-turn)*0.12,dt)
 		var speed := 2.9
 		if stance == 1:
 			speed = 1.9
@@ -166,20 +170,18 @@ func _physics_process(dt: float) -> void:
 			actor.impact = minf(-before/8,1)
 		try_climb(direction)
 	var travel := get_real_velocity().slide(Vector3.UP).length() if not climbing else 0.0
-	var offset := safe_offset(Vector3.UP*(shape.height-0.27),Vector3.RIGHT*controls.peek()*0.42,0.22)
-	lean = move_toward(lean,offset.x,dt*3)
 	var reach := sin(PI*climb_time/0.34) if climbing else 0.0
 	var ground := model.global_basis.transposed()*get_floor_normal() if is_on_floor() else Vector3.UP
 	actor.aim_weight = minf(1,aim_time*10)
 	actor.aim_pitch = pitch
-	actor.animate(dt,travel,stance,lean,is_on_floor(),reach,ground)
+	actor.animate(dt,travel,stance,lean,is_on_floor(),reach,ground,velocity.dot(model.global_basis.z)>0.1)
 	camera.rotation.x = pitch
 	# Stance changes leave the horizon fixed. Only overhead geometry lowers the camera.
 	var base := Vector3.UP*0.32
-	var pivot := base + safe_offset(base,Vector3.UP*1.4,0.19)
-	var shoulder := safe_offset(pivot,Vector3.RIGHT*(0.42+lean),0.15)
+	var pivot := base + safe_offset(base,Vector3.UP*1.24,0.19)
+	var shoulder := safe_offset(pivot,Vector3.RIGHT*0.46,0.15)
 	var anchor := pivot + shoulder
-	camera.position = anchor + safe_offset(anchor,camera.basis.z*3.25,0.16)
+	camera.position = anchor + safe_offset(anchor,camera.basis.z*1.65,0.16)
 	model.visible = camera.position.distance_to(anchor)>0.65
 	if shooting and not climbing:
 		var wrist := actor.global_transform*actor.get_bone_global_pose(actor.RIGHT_HAND)

@@ -45,15 +45,8 @@ func run() -> void:
 	press(1,ui.pad-Vector2(0,ui.pad_radius*0.48))
 	await frames(30)
 	verify(p.position.z<11.5 and p.position.z>10.7,"walk")
-	press(2,ui.buttons["L"])
-	await frames(12)
-	verify(p.lean < -0.2,"peek while walking")
-	press(2,Vector2.ZERO,false)
-	press(3,ui.buttons["R"])
-	await frames(20)
-	verify(p.lean > 0.2,"right peek")
-	check_grip("peek")
-	press(3,Vector2.ZERO,false)
+	verify(not ui.buttons.has("L") and not ui.buttons.has("R"),"peek buttons removed")
+	await frames(32)
 	ui.drag(1,ui.pad-Vector2(0,86),Vector2.ZERO)
 	await frames(21)
 	verify(p.velocity.z < -5,"sprint")
@@ -106,7 +99,7 @@ func run() -> void:
 	verify(p.stance==0,"two quick crouch taps return to standing")
 	press(0,ui.pad-Vector2(0,ui.pad_radius))
 	press(2,ui.size/2)
-	press(4,ui.buttons["L"])
+	press(4,ui.buttons["Fire"])
 	press(6,ui.buttons["Crouch"])
 	var swipe := InputEventScreenDrag.new()
 	swipe.index = 2
@@ -114,33 +107,23 @@ func run() -> void:
 	swipe.relative = Vector2(34,15)
 	ui._input(swipe)
 	await frames(10)
-	verify(ui.fingers.size()==4 and p.velocity.length()>1 and p.rotation.y<0 and p.lean< -0.2 and p.stance==1,"four contacts move, look, peek and crouch")
+	verify(ui.fingers.size()==4 and p.velocity.length()>1 and p.rotation.y<0 and p.stance==1,"four contacts move, look, fire and crouch")
 	press(6,Vector2.ZERO,false)
 	press(4,Vector2.ZERO,false)
 	await frames(10)
-	verify(ui.fingers.size()==2 and p.lean==0 and ui.running() and p.stance==1,"independent release and persistent stance")
+	verify(ui.fingers.size()==2 and not ui.trigger_down() and ui.running() and p.stance==1,"independent release and persistent stance")
 	press(0,Vector2.ZERO,false)
 	var yaw := p.rotation.y
 	ui._input(swipe)
 	await frames(8)
 	verify(ui.movement().is_zero_approx() and p.rotation.y<yaw,"look stays captured over stance control")
 	press(2,Vector2.ZERO,false)
-	for side in ["L","R"]:
-		var direction := -1 if side == "L" else 1
-		var old_yaw := p.rotation.y
-		var old_pitch := p.pitch
-		press(8,ui.buttons[side])
-		swipe.index = 8
-		swipe.relative = Vector2(60,20) * direction
-		swipe.position = ui.buttons[side] + swipe.relative
-		ui._input(swipe)
-		await frames(10)
-		verify(p.lean*direction > 0.2 and (old_yaw-p.rotation.y)*direction > 0.1 and (old_pitch-p.pitch)*direction > 0.04,side+" peek drag rotates both axes")
-		press(8,swipe.position,false)
-		var held_yaw := p.rotation.y
-		ui._input(swipe)
-		await frames(12)
-		verify(p.lean==0 and is_equal_approx(p.rotation.y,held_yaw),side+" release keeps camera heading and ends lean")
+	var fixed_view := p.camera.global_basis
+	press(8,ui.size*Vector2(0.4,0.45))
+	ui.drag(8,ui.size/2,Vector2(100,50))
+	await frames(3)
+	verify(p.camera.global_basis.is_equal_approx(fixed_view),"left swipe ignored")
+	press(8,Vector2.ZERO,false)
 	p.rotation.y = 0
 	p.set_pose(2)
 	p.position = Vector3(0,0.02,-7)
@@ -183,12 +166,11 @@ func run() -> void:
 	await frames(8)
 	press(1,ui.pad-Vector2(0,ui.pad_radius))
 	await frames(20)
-	press(2,ui.buttons["R"])
-	await frames(14)
-	verify(absf(p.velocity.z+2.9)<0.1,"peek caps sprint at walk speed")
-	press(2,Vector2.ZERO,false)
-	await frames(14)
-	verify(p.velocity.z < -5.6,"release restores sprint")
+	verify(p.velocity.z < -5.6,"full stick sprint")
+	for input in [Vector2.DOWN,Vector2(-0.5,-0.5),Vector2(0.5,0.5)]:
+		ui.drag(1,ui.pad+input*ui.pad_radius,Vector2.ZERO)
+		await frames(30)
+		verify(is_zero_approx(p.model.rotation.y) and p.velocity.z*input.y>0 and is_zero_approx(p.rotation.y),"forward-facing travel "+str(input))
 	press(1,Vector2.ZERO,false)
 	await frames(20)
 	for x in [4.0,5.65]:

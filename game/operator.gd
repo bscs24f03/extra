@@ -173,7 +173,7 @@ func limbs(i: int, s: int) -> void:
 func bend(id: int, x: float, y := 0.0, z := 0.0) -> void:
 	set_bone_pose_rotation(id,Quaternion.from_euler(Vector3(x,y,z)))
 
-func animate(dt: float, speed: float, stance: int, lean: float, grounded: bool, reach: float, ground := Vector3.UP) -> void:
+func animate(dt: float, speed: float, stance: int, lean: float, grounded: bool, reach: float, ground := Vector3.UP, reverse := false) -> void:
 	slope = slope.lerp(ground,minf(1.0,dt*18))
 	var run := smoothstep(2.5,5.8,speed)
 	var low := stance == 2
@@ -185,7 +185,7 @@ func animate(dt: float, speed: float, stance: int, lean: float, grounded: bool, 
 	gait = move_toward(gait,clampf(speed/1.1,0,1) if grounded else 0.0,dt*9)
 	# Distance drives the gait so pushing against cover doesn't run in place.
 	var step_length := lerpf(1.66,2.65,run)-0.48*crouch-0.72*crawl
-	cycle = fposmod(cycle+TAU*speed*dt/step_length,TAU)
+	cycle = fposmod(cycle+(-TAU if reverse else TAU)*speed*dt/step_length,TAU)
 	var swing := sin(cycle)*gait
 	var bounce := cos(2*cycle)*gait
 	var hip := 0.928-0.465*crouch-0.115*impact-0.09*reach

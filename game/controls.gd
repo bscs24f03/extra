@@ -2,7 +2,7 @@ extends Control
 
 const SIGHTS := preload("res://sights.svg")
 const ICONS := preload("res://actions.svg")
-const ICON_SLOT := {"Crouch":0,"L":1,"R":2,"Jump":3,"Prone":4,"Stand":5}
+const ICON_SLOT := {"Crouch":0,"Jump":3,"Prone":4,"Stand":5}
 
 var player: CharacterBody3D
 var fingers := {}
@@ -21,8 +21,6 @@ const STANCES := ["Stand", "Crouch", "Prone"]
 # Centers and radii in the supplied 1600 x 702 landscape layout.
 const LAYOUT := {
 	"Crouch": Vector3(1170, 609, 78),
-	"L": Vector3(983, 381, 54),
-	"R": Vector3(1130, 381, 54),
 	"Jump": Vector3(1340, 446, 82),
 	"Prone": Vector3(1340, 609, 53),
 	"Stand": Vector3(1480, 609, 49),
@@ -58,10 +56,7 @@ func movement() -> Vector2:
 	return keys.normalized() if not keys.is_zero_approx() else stick
 
 func running() -> bool:
-	return (stick.length()>0.86 or Input.is_key_pressed(KEY_SHIFT)) and is_zero_approx(peek())
-
-func peek() -> float:
-	return float(fingers.find_key("R") != null or Input.is_key_pressed(KEY_E)) - float(fingers.find_key("L") != null or Input.is_key_pressed(KEY_Q))
+	return (stick.length()>0.86 or Input.is_key_pressed(KEY_SHIFT))
 
 func touch(id: int, point: Vector2, pressed: bool) -> void:
 	if not pressed:
@@ -87,7 +82,7 @@ func touch(id: int, point: Vector2, pressed: bool) -> void:
 			return
 		fingers[id] = "move"
 		drag(id,point,Vector2.ZERO)
-	elif point.x > size.x*0.32 and not fingers.values().has("look"):
+	elif point.x >= size.x*0.5 and not fingers.values().has("look"):
 		fingers[id] = "look"
 
 func drag(id: int, point: Vector2, delta: Vector2) -> void:
@@ -96,7 +91,7 @@ func drag(id: int, point: Vector2, delta: Vector2) -> void:
 			stick = ((point-pad)/(pad_radius * 0.8)).limit_length()
 			if stick.length() < 0.10:
 				stick = Vector2.ZERO
-		"look", "L", "R":
+		"look":
 			look += delta
 
 func _input(event: InputEvent) -> void:
