@@ -1,6 +1,6 @@
 # Mini Battle
 
-**Solo practice · 0.5.3-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Firing is not implemented yet.
+**Solo practice · 0.5.5-dev** opens directly in Foundry, an outdoor industrial arena. No login, second player or network connection is needed. The character holds a pistol with both hands. Tap Fire for a single shot or hold it for six shots per second. Each shot follows the current crosshair and produces a brief burst of sparks on contact. The first solid surface under the center dot takes the hit. Practice ammunition is unlimited.
 
 The player uses an original 15-joint human rig. Foot placement follows the floor normal, the stride responds to travel speed and the knees flex on landing. Ground movement uses a single acceleration limit in every direction. Air steering is weaker.
 
@@ -12,6 +12,7 @@ From the project root run `~/.local/bin/godot-4.5.1 --path game` or open Mini Ba
 
 | Action | Android | Desktop |
 | --- | --- | --- |
+| Fire pistol | Tap or hold the upper-left FIRE button | F, right mouse button or FIRE |
 | Walk / run | Drag the left stick partway / to its edge | WASD / hold Shift |
 | Turn and look | Swipe the open right side | Drag with left mouse button |
 | Jump | Tap Jump while standing | Space |
@@ -28,6 +29,10 @@ Use four contacts together for movement, camera drag, a held peek and a stance o
 
 The standing figure always requests standing. A low ceiling blocks any change that would not fit.
 
+The Fire button uses the reported screen DPI to place its center about two inches from the left, bounded to keep it in the upper-left area. The crosshair selects the first solid surface along the camera ray. Shots leave up to 16 impact marks.
+
+![Pistol shooting in Foundry](docs/Shooting-055.png)
+
 ### Foundry routes
 
 Foundry uses metallic and roughness materials, seeded foliage, simulated sparks, ray-marched vent vapor and screen-space reflections on wet concrete. Launch with `-- --lite` to skip vapor and reflections.
@@ -38,9 +43,9 @@ Walk or run straight into a low wooden box with gold straps to climb automatical
 
 Take either sloped ramp to the upper galleries and cross the bridge. The center lane has a jump rail and a low crawl passage. The outside lanes have staggered walls, barrels and crates for peeking.
 
-Run `~/.local/bin/godot-4.5.1 --headless --path game --script practice-test.gd` for the movement checks. The network test below is a separate diagnostic.
+Run `~/.local/bin/godot-4.5.1 --headless --path game --script practice-test.gd` for the movement checks. Use `shooting-test.gd` in the same command for firing checks. The network test below is a separate diagnostic.
 
-To compare desktop builds, run `~/.local/bin/godot-4.5.1 --path game --disable-vsync --resolution 1600x720 --script movement-benchmark.gd`. The benchmark reports three four-second lateral movement samples after warmup. Compare on the same hardware with the same settings. Android performance requires a separate device run.
+To compare desktop builds, run `~/.local/bin/godot-4.5.1 --path game --disable-vsync --resolution 1600x720 --script movement-benchmark.gd`. Append `-- --fire` to measure held fire. The benchmark reports three four-second lateral movement samples after warmup. Compare on the same hardware with the same settings. Android performance requires a separate device run.
 
 ## Setup on Linux Mint 22.3 x86-64
 
